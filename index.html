@@ -4,29 +4,84 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NPAP Parade Simulator — Unity Square</title>
-  <link rel="stylesheet" href="./style.css?v=4" />
+  <link rel="stylesheet" href="./style.css?v=6" />
 </head>
 <body>
   <header>
-    <h1>NPAP 2027 — HTA Unity Square (13 × 17 Major | 31 × 31 Sub-tiles)</h1>
+    <div class="brand">
+      <button id="btnToggleSidebar" class="secondary">Focus Panel</button>
+      <h1>NPAP 2027</h1>
+      <div class="module-tabs">
+        <button class="tab-btn active" data-module="march-in">01 March In</button>
+        <button class="tab-btn" data-module="ceremony">02 Ceremony</button>
+        <button class="tab-btn" data-module="march-out">03 March Out</button>
+      </div>
+    </div>
+
     <div class="controls">
       <label><input type="checkbox" id="chkFormations" checked /> Formations</label>
-      <label><input type="checkbox" id="chkGrass" checked /> Grass Patches</label>
-      <label><input type="checkbox" id="chkSub" checked /> Sub-tiles (zoom in)</label>
-      <label><input type="checkbox" id="chkLabels" checked /> R/C Labels</label>
+      <label><input type="checkbox" id="chkGrass" checked /> Grass</label>
+      <label><input type="checkbox" id="chkSub" checked /> Sub-tiles</label>
+      <label><input type="checkbox" id="chkLabels" checked /> R/C</label>
       <label><input type="checkbox" id="chkWaypoints" checked /> Waypoints</label>
       <button id="btnReset">Fit View</button>
     </div>
   </header>
 
-  <main>
-    <canvas id="squareCanvas"></canvas>
-    <div class="hint">Drag to pan · Scroll to zoom</div>
-  </main>
+  <div class="workspace">
+    <aside id="sidebar">
+      <div class="sidebar-head">
+        <h2>Cell Focus</h2>
+        <button id="btnClearFocus" class="secondary">All</button>
+      </div>
+      <div id="focusList" class="focus-list"></div>
+      <div class="sidebar-head">
+        <h2>Cue Sheet</h2>
+      </div>
+      <div id="cueSheet" class="cue-sheet"></div>
+    </aside>
+
+    <main>
+      <canvas id="squareCanvas"></canvas>
+      <div class="hint">Drag to pan · Scroll to zoom</div>
+    </main>
+  </div>
+
+  <footer class="playback-bar">
+    <div class="playback-controls">
+      <button id="btnPlay">Play</button>
+      <button id="btnResetTime" class="secondary">Reset</button>
+      <select id="speedSelect" title="Playback Speed">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+    </div>
+
+    <div class="scrubber-wrap">
+      <input type="range" id="scrubber" min="0" max="1" step="0.05" value="0" />
+      <span id="timeReadout">0:00 / 0:00</span>
+    </div>
+
+    <div class="banner">
+      <span id="cueBanner" class="cue-badge">Static</span>
+      <span id="stepBanner">All contingents in position</span>
+    </div>
+  </footer>
 
   <script type="module">
     import { createSquareRenderer } from "./engine/renderer.js?v=6";
+    import { createTimeline } from "./engine/timeline.js?v=6";
+    import { initUI } from "./engine/ui.js?v=6";
     import * as plan from "./plans/2027-option-a/contingents.js?v=6";
+
+    // Temporary empty modules until Step 4 fills them in
+    const modules = {
+      "march-in":  { title: "March In",  steps: [] },
+      "ceremony":  { title: "Ceremony",  steps: [] },
+      "march-out": { title: "March Out", steps: [] },
+    };
 
     const options = {
       showFormations: true,
@@ -34,10 +89,22 @@
       showSubGrid: true,
       showMajorLabels: true,
       showWaypoints: true,
+      focusedUnit: null,
     };
 
     const canvas = document.getElementById("squareCanvas");
     const renderer = createSquareRenderer(canvas, options, plan);
+
+    let ui = null;
+    const timeline = createTimeline({
+      plan,
+      onFrame: (state) => {
+        renderer.setFrameState(state);
+        if (ui) ui.syncPlaybackUI(state);
+      },
+    });
+
+    ui = initUI({ plan, modules, timeline, renderer, options });
 
     document.getElementById("chkFormations").addEventListener("change", (e) => {
       options.showFormations = e.target.checked; renderer.render();
