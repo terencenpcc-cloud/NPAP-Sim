@@ -51,8 +51,8 @@ export const CONTINGENTS = [
   { id: "SC_3", group: "sc", label: "SC 3", rows: 3, cols: 9, gapX: 2, gapY: 2, r: 9, c: 10, sr: 27, sc: 15, color: "#ea580c", stroke: "#9a3412", marker: true },
   { id: "SC_4", group: "sc", label: "SC 4", rows: 3, cols: 9, gapX: 2, gapY: 2, r: 9, c: 12, sr: 27, sc: 15, color: "#ea580c", stroke: "#9a3412", marker: true },
 
-  // --- GOH 1, CFP, GOH 2 (Row 10) ---
-  { id: "GOH_1", group: "goh", label: "GOH 1", rows: 3, cols: 15, gapX: 2, gapY: 2, r: 10, c: 8,  sr: 27, sc: 14, color: "#db2777", stroke: "#9d174d", marker: true },
+    // --- GOH 1, CFP, GOH 2 (Row 10) ---
+  { id: "GOH_1", group: "goh", label: "GOH 1", rows: 3, cols: 15, gapX: 3, gapY: 2, r: 10, c: 8,  sr: 27, sc: 8,  color: "#db2777", stroke: "#9d174d", markers: [2, 12], markerOffsetY: 4 },
   { id: "CFP",   group: "goh", label: "CFP",   rows: 2, cols: 4,  gapX: 3, gapY: 2, r: 10, c: 9,  sr: 28, sc: 15, color: "#d946ef", stroke: "#86198f", marker: false },
-  { id: "GOH_2", group: "goh", label: "GOH 2", rows: 3, cols: 15, gapX: 2, gapY: 2, r: 10, c: 10, sr: 27, sc: 16, color: "#db2777", stroke: "#9d174d", marker: true },
+  { id: "GOH_2", group: "goh", label: "GOH 2", rows: 3, cols: 15, gapX: 3, gapY: 2, r: 10, c: 10, sr: 27, sc: 22, color: "#db2777", stroke: "#9d174d", markers: [2, 12], markerOffsetY: 4 },
 ];
