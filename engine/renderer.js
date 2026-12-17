@@ -313,13 +313,13 @@ export function createSquareRenderer(canvas, options, plan = null) {
           }
         }
 
-        // Contingent commander marker (1x1 sub-tile behind rear row)
+               // Contingent commander marker (1x1 sub-tile in front / below dark-grey bar)
         if (ct.marker) {
-          fillSubTile(Math.round(anchor.x), Math.round(anchor.y - halfH - 4), ct.stroke);
+          fillSubTile(Math.round(anchor.x), Math.round(anchor.y + halfH + 3), ct.stroke);
         }
 
         if (cam.scale >= 2.2) {
-          const lp = worldToScreen(anchor.x + 0.5, anchor.y + halfH + 3.5);
+          const lp = worldToScreen(anchor.x + 0.5, anchor.y + halfH + 5.5);
           ctx.fillStyle = "#0f172a";
           ctx.font = `700 ${Math.max(8, Math.min(11, cam.scale * 2.4))}px system-ui, sans-serif`;
           ctx.textAlign = "center";
