@@ -4,34 +4,43 @@ import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js";
 export function createSquareRenderer(canvas, options) {
   const ctx = canvas.getContext("2d");
 
-  // Camera state (in sub-tile units)
+  // Full world bounds including exterior landmarks (in sub-tile units)
+  const WORLD_PAD = { top: 26, bottom: 112, left: 26, right: 26 };
+  const WORLD_W = UNITY_SQUARE.totalSubCols + WORLD_PAD.left + WORLD_PAD.right;
+  const WORLD_H = UNITY_SQUARE.totalSubRows + WORLD_PAD.top + WORLD_PAD.bottom;
+  const WORLD_CENTER_X = (UNITY_SQUARE.totalSubCols - WORLD_PAD.left + WORLD_PAD.right) / 2;
+  const WORLD_CENTER_Y = (UNITY_SQUARE.totalSubRows - WORLD_PAD.top + WORLD_PAD.bottom) / 2;
+
   const cam = {
-    x: UNITY_SQUARE.totalSubCols / 2,
-    y: UNITY_SQUARE.totalSubRows / 2,
-    scale: 1.8, // pixels per sub-tile
-    minScale: 0.7,
-    maxScale: 14,
+    x: WORLD_CENTER_X,
+    y: WORLD_CENTER_Y,
+    scale: 1.5,
+    minScale: 0.6,
+    maxScale: 16,
   };
 
   let dragging = false;
   let lastMouse = { x: 0, y: 0 };
 
   function fitToScreen() {
-    const padX = 110;
-    const padY = 110;
-    const sx = (canvas.width / devicePixelRatio - padX * 2) / UNITY_SQUARE.totalSubCols;
-    const sy = (canvas.height / devicePixelRatio - padY * 2) / UNITY_SQUARE.totalSubRows;
+    const viewW = canvas.width / devicePixelRatio;
+    const viewH = canvas.height / devicePixelRatio;
+    const margin = 24;
+    const sx = (viewW - margin * 2) / WORLD_W;
+    const sy = (viewH - margin * 2) / WORLD_H;
     cam.scale = Math.max(cam.minScale, Math.min(sx, sy));
-    cam.x = UNITY_SQUARE.totalSubCols / 2;
-    cam.y = UNITY_SQUARE.totalSubRows / 2;
+    cam.x = WORLD_CENTER_X;
+    cam.y = WORLD_CENTER_Y;
   }
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    canvas.width = Math.floor(rect.width * devicePixelRatio);
-    canvas.height = Math.floor(rect.height * devicePixelRatio);
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    canvas.width = Math.floor(w * devicePixelRatio);
+    canvas.height = Math.floor(h * devicePixelRatio);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
     render();
   }
 
@@ -88,8 +97,7 @@ export function createSquareRenderer(canvas, options) {
       ctx.lineWidth = 1.5;
       ctx.strokeRect(sTL.x, sTL.y, w, h);
 
-      // Label inside grass patch
-      ctx.fillStyle = "rgba(236, 253, 245, 0.9)";
+      ctx.fillStyle = "rgba(236, 253, 245, 0.92)";
       ctx.font = `700 ${Math.max(10, Math.min(18, cam.scale * 5.5))}px system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -136,7 +144,7 @@ export function createSquareRenderer(canvas, options) {
     const { majorRows, majorCols, stride } = UNITY_SQUARE;
 
     ctx.save();
-    const fontSize = Math.max(8, Math.min(13, cam.scale * 4.2));
+    const fontSize = Math.max(7, Math.min(13, cam.scale * 4.2));
     ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -153,31 +161,33 @@ export function createSquareRenderer(canvas, options) {
 
   function drawLandmarks() {
     const { totalSubCols, totalSubRows, stride } = UNITY_SQUARE;
-    const gap = 8;
+    const gapSub = 4; // gap between square edge and landmarks in sub-tile units
 
     ctx.save();
-    ctx.font = "700 11px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     for (const lm of UNITY_SQUARE.landmarks) {
+      const depth = (lm.depthSub || 18) * cam.scale;
+      const gap = gapSub * cam.scale;
       let x, y, w, h;
+
       if (lm.side === "top") {
         const p1 = worldToScreen((lm.c1 - 1) * stride, 0);
         const p2 = worldToScreen(lm.c2 * stride, 0);
-        x = p1.x; w = p2.x - p1.x; h = 26; y = p1.y - h - gap;
+        x = p1.x; w = p2.x - p1.x; h = depth; y = p1.y - h - gap;
       } else if (lm.side === "bottom") {
         const p1 = worldToScreen((lm.c1 - 1) * stride, totalSubRows);
         const p2 = worldToScreen(lm.c2 * stride, totalSubRows);
-        x = p1.x; w = p2.x - p1.x; h = 30; y = p1.y + gap;
+        x = p1.x; w = p2.x - p1.x; h = depth; y = p1.y + gap;
       } else if (lm.side === "left") {
         const p1 = worldToScreen(0, (lm.r1 - 1) * stride);
         const p2 = worldToScreen(0, lm.r2 * stride);
-        w = 26; x = p1.x - w - gap; y = p1.y; h = p2.y - p1.y;
+        w = depth; x = p1.x - w - gap; y = p1.y; h = p2.y - p1.y;
       } else {
         const p1 = worldToScreen(totalSubCols, (lm.r1 - 1) * stride);
         const p2 = worldToScreen(totalSubCols, lm.r2 * stride);
-        w = 26; x = p1.x + gap; y = p1.y; h = p2.y - p1.y;
+        w = depth; x = p1.x + gap; y = p1.y; h = p2.y - p1.y;
       }
 
       ctx.fillStyle = lm.kind === "fup" ? "#fef3c7" : "#e2e8f0";
@@ -186,6 +196,25 @@ export function createSquareRenderer(canvas, options) {
       ctx.fillRect(x, y, w, h);
       ctx.strokeRect(x, y, w, h);
 
+      // Subtle guide lines inside FUP 1 & FUP 2 for contingent staging
+      if (lm.kind === "fup") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(217, 119, 6, 0.25)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        const rows = 3;
+        for (let i = 1; i < rows; i++) {
+          const gy = y + (h / rows) * i;
+          ctx.beginPath();
+          ctx.moveTo(x + 4, gy);
+          ctx.lineTo(x + w - 4, gy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const fontSize = Math.max(9, Math.min(13, cam.scale * 5));
+      ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
       ctx.fillStyle = lm.kind === "fup" ? "#92400e" : "#334155";
       ctx.save();
       ctx.translate(x + w / 2, y + h / 2);
@@ -229,11 +258,9 @@ export function createSquareRenderer(canvas, options) {
     ctx.save();
     ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 
-    // Background
     ctx.fillStyle = "#f1f5f9";
     ctx.fillRect(0, 0, w, h);
 
-    // Square slab
     const tl = worldToScreen(0, 0);
     const br = worldToScreen(UNITY_SQUARE.totalSubCols, UNITY_SQUARE.totalSubRows);
     ctx.fillStyle = "#ffffff";
@@ -249,7 +276,6 @@ export function createSquareRenderer(canvas, options) {
     ctx.restore();
   }
 
-  // Pan & Zoom handlers
   canvas.addEventListener("mousedown", (e) => {
     dragging = true;
     lastMouse = { x: e.clientX, y: e.clientY };
