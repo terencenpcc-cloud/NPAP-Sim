@@ -7,47 +7,100 @@ html, body {
   background: #0f172a;
   color: #f8fafc;
 }
-body {
-  display: flex;
-  flex-direction: column;
-}
+body { display: flex; flex-direction: column; }
+
 header {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 8px 14px;
   background: #1e293b;
   border-bottom: 1px solid #334155;
   flex-wrap: wrap;
 }
-header h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; }
-.controls { display: flex; align-items: center; gap: 14px; font-size: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header h1 { font-size: 14px; font-weight: 700; }
+
+.module-tabs { display: flex; gap: 4px; background: #0f172a; padding: 3px; border-radius: 7px; }
+.tab-btn {
+  background: transparent;
+  color: #94a3b8;
+  border: none;
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn.active { background: #2563eb; color: #fff; }
+
+.controls { display: flex; align-items: center; gap: 12px; font-size: 12px; flex-wrap: wrap; }
 .controls label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 button {
   background: #2563eb;
   color: #fff;
   border: none;
   border-radius: 6px;
-  padding: 5px 12px;
+  padding: 5px 11px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
-button:hover { background: #1d4ed8; }
-main {
+button:hover:not(:disabled) { background: #1d4ed8; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.secondary { background: #334155; }
+button.secondary:hover:not(:disabled) { background: #475569; }
+
+.workspace {
   flex: 1 1 auto;
   min-height: 0;
-  position: relative;
+  display: flex;
   width: 100%;
 }
-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
+
+aside#sidebar {
+  width: 240px;
+  flex: 0 0 240px;
+  background: #1e293b;
+  border-right: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 12px;
+  overflow-y: auto;
+  transition: width 0.16s ease, padding 0.16s ease;
 }
+aside#sidebar.collapsed { width: 0; flex-basis: 0; padding: 0; border-right: none; overflow: hidden; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; }
+.sidebar-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
+
+.focus-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.focus-chip.active { border-color: #60a5fa; background: #1d4ed8; color: #fff; }
+.swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+.cue-sheet { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.cue-item { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; }
+.cue-title { font-weight: 600; color: #f8fafc; margin-bottom: 2px; }
+.cue-meta { font-size: 11px; color: #94a3b8; }
+.muted { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+
+main { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .hint {
   position: absolute;
   bottom: 10px;
@@ -59,3 +112,37 @@ canvas {
   border-radius: 6px;
   pointer-events: none;
 }
+
+footer.playback-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+  flex-wrap: wrap;
+}
+.playback-controls { display: flex; align-items: center; gap: 8px; }
+.scrubber-wrap { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; }
+#scrubber { flex: 1; accent-color: #2563eb; cursor: pointer; }
+#timeReadout { font-size: 12px; font-variant-numeric: tabular-nums; color: #cbd5e1; min-width: 72px; }
+select {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.banner { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.cue-badge {
+  background: #dc2626;
+  color: #fff;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+#stepBanner { color: #cbd5e1; font-weight: 500; }
