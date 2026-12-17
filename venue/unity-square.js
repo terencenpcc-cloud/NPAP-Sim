@@ -27,19 +27,20 @@ export const UNITY_SQUARE = {
     { id: "GP4", label: "Grass 4", r1: 2, r2: 4, c1: 14, c2: 16 },
   ],
 
-  // Exterior landmarks positioned in major grid units (1-based)
+  // Exterior landmarks positioned in major grid units (1-based; decimals allowed)
   // depthSub controls vertical height in sub-tiles (scales cleanly with zoom)
   landmarks: [
-    { id: "BLK_12",       label: "BLK 12 / TRAINING COMMAND", side: "top",    c1: 1,  c2: 17, depthSub: 18 },
-    { id: "BLK_11",       label: "BLK 11",                    side: "left",   r1: 1,  r2: 13, depthSub: 18 },
-    { id: "HARMONY_HALL", label: "BLK 1 / HARMONY HALL",      side: "right",  r1: 1,  r2: 13, depthSub: 18 },
-    { id: "GRANDSTAND",   label: "GRANDSTAND (DRILL SHED)",   side: "bottom", c1: 5,  c2: 13, depthSub: 100 },
-    { id: "FUP_1",        label: "FUP 1",                     side: "bottom", c1: 3,  c2: 4,  depthSub: 100, kind: "fup" },
-    { id: "FUP_2",        label: "FUP 2",                     side: "bottom", c1: 14, c2: 15, depthSub: 100, kind: "fup" },
+    { id: "BLK_12",       label: "BLK 12 / TRAINING COMMAND", side: "top",    c1: 1,    c2: 17,   depthSub: 18 },
+    { id: "BLK_11",       label: "BLK 11",                    side: "left",   r1: 1,    r2: 13,   depthSub: 18 },
+    { id: "BLK_1",        label: "BLK 1",                     side: "right",  r1: 1,    r2: 13,   depthSub: 18 },
+    { id: "MESS_HALL",    label: "MESS HALL",                 side: "bottom", c1: 1,    c2: 2.5,  depthSub: 100 },
+    { id: "FUP_1",        label: "FUP 1",                     side: "bottom", c1: 3.5,  c2: 4,    depthSub: 100, kind: "fup" },
+    { id: "GRANDSTAND",   label: "GRANDSTAND (DRILL SHED)",   side: "bottom", c1: 5,    c2: 13,   depthSub: 100 },
+    { id: "FUP_2",        label: "FUP 2",                     side: "bottom", c1: 14,   c2: 14.5, depthSub: 100, kind: "fup" },
+    { id: "HARMONY_HALL", label: "HARMONY HALL",              side: "bottom", c1: 15.5, c2: 17,   depthSub: 100 },
   ],
 
   // Named waypoints for choreography modules (1-based major row/col, 0..30 sub-tile)
-  // PC / P2IC marks intentionally excluded from the base template.
   waypoints: {
     LEFT_TUNNEL:   { r: 13, c: 7,  sr: 30, sc: 15, label: "L Tunnel" },
     RIGHT_TUNNEL:  { r: 13, c: 11, sr: 30, sc: 15, label: "R Tunnel" },
