@@ -1,14 +1,18 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body {
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   font-family: system-ui, -apple-system, sans-serif;
   background: #0f172a;
   color: #f8fafc;
-  height: 100vh;
+}
+body {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -32,8 +36,18 @@ button {
   cursor: pointer;
 }
 button:hover { background: #1d4ed8; }
-main { flex: 1; position: relative; }
-canvas { display: block; cursor: grab; }
+main {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  width: 100%;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
 .hint {
   position: absolute;
   bottom: 10px;
