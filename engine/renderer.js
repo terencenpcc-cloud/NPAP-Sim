@@ -1,10 +1,9 @@
 // engine/renderer.js
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=2";
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=3";
 
-export function createSquareRenderer(canvas, options) {
+export function createSquareRenderer(canvas, options, plan = null) {
   const ctx = canvas.getContext("2d");
 
-  // Full world bounds including exterior landmarks (in sub-tile units)
   const WORLD_PAD = { top: 26, bottom: 112, left: 26, right: 26 };
   const WORLD_W = UNITY_SQUARE.totalSubCols + WORLD_PAD.left + WORLD_PAD.right;
   const WORLD_H = UNITY_SQUARE.totalSubRows + WORLD_PAD.top + WORLD_PAD.bottom;
@@ -55,7 +54,6 @@ export function createSquareRenderer(canvas, options) {
 
   function drawSubGrid() {
     if (!options.showSubGrid || cam.scale < 1.35) return;
-
     const { totalSubCols, totalSubRows } = UNITY_SQUARE;
     const tl = worldToScreen(0, 0);
     const br = worldToScreen(totalSubCols, totalSubRows);
@@ -64,16 +62,13 @@ export function createSquareRenderer(canvas, options) {
     ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
     ctx.lineWidth = 0.6;
     ctx.beginPath();
-
     for (let c = 0; c <= totalSubCols; c++) {
       const x = tl.x + c * cam.scale;
-      ctx.moveTo(x, tl.y);
-      ctx.lineTo(x, br.y);
+      ctx.moveTo(x, tl.y); ctx.lineTo(x, br.y);
     }
     for (let r = 0; r <= totalSubRows; r++) {
       const y = tl.y + r * cam.scale;
-      ctx.moveTo(tl.x, y);
-      ctx.lineTo(br.x, y);
+      ctx.moveTo(tl.x, y); ctx.lineTo(br.x, y);
     }
     ctx.stroke();
     ctx.restore();
@@ -81,7 +76,6 @@ export function createSquareRenderer(canvas, options) {
 
   function drawGrassPatches() {
     if (!options.showGrass) return;
-
     ctx.save();
     for (const gp of UNITY_SQUARE.grassPatches) {
       const tl = gridToSub(gp.r1, gp.c1, 0, 0);
@@ -92,7 +86,6 @@ export function createSquareRenderer(canvas, options) {
 
       ctx.fillStyle = "rgba(45, 90, 39, 0.85)";
       ctx.fillRect(sTL.x, sTL.y, w, h);
-
       ctx.strokeStyle = "rgba(25, 58, 22, 0.9)";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(sTL.x, sTL.y, w, h);
@@ -112,28 +105,20 @@ export function createSquareRenderer(canvas, options) {
 
     ctx.save();
     ctx.fillStyle = "#7b818a";
-
-    // Horizontal bars along each major row boundary (0..majorRows)
     for (let r = 0; r <= majorRows; r++) {
       const wy = r * stride;
       for (let c = 0; c < majorCols; c++) {
-        const wx = c * stride + cornerGap;
-        const p = worldToScreen(wx, wy);
-        const w = length * cam.scale;
+        const p = worldToScreen(c * stride + cornerGap, wy);
         const h = Math.max(1.5, cam.scale);
-        ctx.fillRect(p.x, p.y - h / 2, w, h);
+        ctx.fillRect(p.x, p.y - h / 2, length * cam.scale, h);
       }
     }
-
-    // Vertical bars along each major col boundary (0..majorCols)
     for (let c = 0; c <= majorCols; c++) {
       const wx = c * stride;
       for (let r = 0; r < majorRows; r++) {
-        const wy = r * stride + cornerGap;
-        const p = worldToScreen(wx, wy);
+        const p = worldToScreen(wx, r * stride + cornerGap);
         const w = Math.max(1.5, cam.scale);
-        const h = length * cam.scale;
-        ctx.fillRect(p.x - w / 2, p.y, w, h);
+        ctx.fillRect(p.x - w / 2, p.y, w, length * cam.scale);
       }
     }
     ctx.restore();
@@ -144,11 +129,10 @@ export function createSquareRenderer(canvas, options) {
     const { majorRows, majorCols, stride } = UNITY_SQUARE;
 
     ctx.save();
-    const fontSize = Math.max(7, Math.min(13, cam.scale * 4.2));
-    ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
+    ctx.font = `600 ${Math.max(7, Math.min(13, cam.scale * 4.2))}px ui-monospace, monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(71, 85, 105, 0.55)";
+    ctx.fillStyle = "rgba(71, 85, 105, 0.5)";
 
     for (let r = 1; r <= majorRows; r++) {
       for (let c = 1; c <= majorCols; c++) {
@@ -161,7 +145,7 @@ export function createSquareRenderer(canvas, options) {
 
   function drawLandmarks() {
     const { totalSubCols, totalSubRows, stride } = UNITY_SQUARE;
-    const gapSub = 4; // gap between square edge and landmarks in sub-tile units
+    const gapSub = 4;
 
     ctx.save();
     ctx.textAlign = "center";
@@ -196,25 +180,19 @@ export function createSquareRenderer(canvas, options) {
       ctx.fillRect(x, y, w, h);
       ctx.strokeRect(x, y, w, h);
 
-      // Subtle guide lines inside FUP 1 & FUP 2 for contingent staging
       if (lm.kind === "fup") {
         ctx.save();
         ctx.strokeStyle = "rgba(217, 119, 6, 0.25)";
         ctx.setLineDash([4, 4]);
         ctx.lineWidth = 1;
-        const rows = 3;
-        for (let i = 1; i < rows; i++) {
-          const gy = y + (h / rows) * i;
-          ctx.beginPath();
-          ctx.moveTo(x + 4, gy);
-          ctx.lineTo(x + w - 4, gy);
-          ctx.stroke();
+        for (let i = 1; i < 3; i++) {
+          const gy = y + (h / 3) * i;
+          ctx.beginPath(); ctx.moveTo(x + 4, gy); ctx.lineTo(x + w - 4, gy); ctx.stroke();
         }
         ctx.restore();
       }
 
-      const fontSize = Math.max(9, Math.min(13, cam.scale * 5));
-      ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+      ctx.font = `700 ${Math.max(9, Math.min(13, cam.scale * 5))}px system-ui, sans-serif`;
       ctx.fillStyle = lm.kind === "fup" ? "#92400e" : "#334155";
       ctx.save();
       ctx.translate(x + w / 2, y + h / 2);
@@ -228,7 +206,6 @@ export function createSquareRenderer(canvas, options) {
 
   function drawWaypoints() {
     if (!options.showWaypoints) return;
-
     ctx.save();
     for (const [id, wp] of Object.entries(UNITY_SQUARE.waypoints)) {
       const sub = gridToSub(wp.r, wp.c, wp.sr, wp.sc);
@@ -236,19 +213,115 @@ export function createSquareRenderer(canvas, options) {
 
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
       ctx.fillStyle = "#0f172a";
       ctx.font = "700 10px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(wp.label || id, p.x, p.y - 10);
+      ctx.fillText(wp.label || id, p.x, p.y - 9);
     }
     ctx.restore();
+  }
+
+  function drawFormations() {
+    if (!options.showFormations || !plan) return;
+
+    // 1. NPCC Band
+    if (plan.BAND) {
+      const b = plan.BAND;
+      const center = gridToSub(b.r, b.c, b.sr, b.sc);
+      const sCenter = worldToScreen(center.x, center.y);
+      const w = b.widthSub * cam.scale;
+      const h = b.heightSub * cam.scale;
+
+      ctx.save();
+      ctx.fillStyle = b.color;
+      ctx.strokeStyle = b.stroke;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(sCenter.x - w / 2, sCenter.y - h / 2, w, h);
+      ctx.strokeRect(sCenter.x - w / 2, sCenter.y - h / 2, w, h);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 ${Math.max(8, Math.min(12, cam.scale * 4.5))}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(b.label, sCenter.x, sCenter.y);
+      ctx.restore();
+    }
+
+    // 2. Cadet Contingents (each dot drawn in sub-tile units)
+    if (plan.CONTINGENTS) {
+      const dotSize = Math.max(2.2, cam.scale * 1.45);
+      for (const ct of plan.CONTINGENTS) {
+        const anchor = gridToSub(ct.r, ct.c, ct.sr, ct.sc);
+        const halfW = ((ct.cols - 1) * ct.gapX) / 2;
+        const halfH = ((ct.rows - 1) * ct.gapY) / 2;
+
+        ctx.save();
+        ctx.fillStyle = ct.color;
+        ctx.strokeStyle = ct.stroke;
+        ctx.lineWidth = 0.7;
+
+        for (let row = 0; row < ct.rows; row++) {
+          for (let col = 0; col < ct.cols; col++) {
+            const wx = anchor.x - halfW + col * ct.gapX;
+            const wy = anchor.y - halfH + row * ct.gapY;
+            const p = worldToScreen(wx, wy);
+            ctx.fillRect(p.x - dotSize / 2, p.y - dotSize / 2, dotSize, dotSize);
+            if (cam.scale >= 2.2) {
+              ctx.strokeRect(p.x - dotSize / 2, p.y - dotSize / 2, dotSize, dotSize);
+            }
+          }
+        }
+
+        // Contingent commander marker dot (just behind rear row)
+        if (ct.marker) {
+          const mp = worldToScreen(anchor.x, anchor.y - halfH - 5);
+          const mSize = Math.max(2.8, cam.scale * 1.6);
+          ctx.fillStyle = ct.stroke;
+          ctx.fillRect(mp.x - mSize / 2, mp.y - mSize / 2, mSize, mSize);
+        }
+
+        // Subtle label above/over contingent when zoomed in enough
+        if (cam.scale >= 1.8) {
+          const lp = worldToScreen(anchor.x, anchor.y + halfH + 6);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = `700 ${Math.max(8, Math.min(11, cam.scale * 3.2))}px system-ui, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ct.label, lp.x, lp.y);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 3. PC & P2IC Command Dots
+    if (plan.COMMANDERS) {
+      for (const cmd of plan.COMMANDERS) {
+        const pos = gridToSub(cmd.r, cmd.c, cmd.sr, cmd.sc);
+        const p = worldToScreen(pos.x, pos.y);
+        const rad = Math.max(3.8, cam.scale * 2.1);
+
+        ctx.save();
+        ctx.fillStyle = cmd.color;
+        ctx.strokeStyle = cmd.stroke;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `800 ${Math.max(8, Math.min(11, cam.scale * 3.5))}px system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(cmd.label, p.x, p.y - rad - 4);
+        ctx.restore();
+      }
+    }
   }
 
   function render() {
@@ -271,6 +344,7 @@ export function createSquareRenderer(canvas, options) {
     drawDarkGreyBars();
     drawMajorLabels();
     drawLandmarks();
+    drawFormations();
     drawWaypoints();
 
     ctx.restore();
