@@ -1,5 +1,5 @@
 // engine/renderer.js
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=3";
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=4";
 
 export function createSquareRenderer(canvas, options, plan = null) {
   const ctx = canvas.getContext("2d");
@@ -15,7 +15,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
     y: WORLD_CENTER_Y,
     scale: 1.5,
     minScale: 0.6,
-    maxScale: 16,
+    maxScale: 24,
   };
 
   let dragging = false;
@@ -52,6 +52,18 @@ export function createSquareRenderer(canvas, options, plan = null) {
     };
   }
 
+  // Helper: fill one exact 1x1 sub-tile square at integer (col, row)
+  function fillSubTile(subX, subY, fill, stroke = null) {
+    const p = worldToScreen(Math.round(subX), Math.round(subY));
+    ctx.fillStyle = fill;
+    ctx.fillRect(p.x, p.y, cam.scale, cam.scale);
+    if (stroke && cam.scale >= 2.5) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 0.6;
+      ctx.strokeRect(p.x, p.y, cam.scale, cam.scale);
+    }
+  }
+
   function drawSubGrid() {
     if (!options.showSubGrid || cam.scale < 1.35) return;
     const { totalSubCols, totalSubRows } = UNITY_SQUARE;
@@ -59,7 +71,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
     const br = worldToScreen(totalSubCols, totalSubRows);
 
     ctx.save();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
     ctx.lineWidth = 0.6;
     ctx.beginPath();
     for (let c = 0; c <= totalSubCols; c++) {
@@ -79,7 +91,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
     ctx.save();
     for (const gp of UNITY_SQUARE.grassPatches) {
       const tl = gridToSub(gp.r1, gp.c1, 0, 0);
-      const br = gridToSub(gp.r2, gp.c2, UNITY_SQUARE.stride, UNITY_SQUARE.stride);
+      const br = gridToSub(gp.r2, gp.c2, UNITY_SQUARE.stride + 1, UNITY_SQUARE.stride + 1);
       const sTL = worldToScreen(tl.x, tl.y);
       const w = (br.x - tl.x) * cam.scale;
       const h = (br.y - tl.y) * cam.scale;
@@ -104,21 +116,53 @@ export function createSquareRenderer(canvas, options, plan = null) {
     const { cornerGap, length } = tileBar;
 
     ctx.save();
-    ctx.fillStyle = "#7b818a";
+
+    // Horizontal bars: 21 individual tiles sitting strictly inside row (r * stride)
     for (let r = 0; r <= majorRows; r++) {
       const wy = r * stride;
       for (let c = 0; c < majorCols; c++) {
-        const p = worldToScreen(c * stride + cornerGap, wy);
-        const h = Math.max(1.5, cam.scale);
-        ctx.fillRect(p.x, p.y - h / 2, length * cam.scale, h);
+        const startX = c * stride + cornerGap;
+        const p = worldToScreen(startX, wy);
+        ctx.fillStyle = "#8a8f98";
+        ctx.fillRect(p.x, p.y, length * cam.scale, cam.scale);
+
+        // Draw individual tile seams when zoomed in
+        if (cam.scale >= 3) {
+          ctx.strokeStyle = "rgba(55, 65, 81, 0.45)";
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          for (let i = 0; i <= length; i++) {
+            const tx = p.x + i * cam.scale;
+            ctx.moveTo(tx, p.y);
+            ctx.lineTo(tx, p.y + cam.scale);
+          }
+          ctx.strokeRect(p.x, p.y, length * cam.scale, cam.scale);
+          ctx.stroke();
+        }
       }
     }
+
+    // Vertical bars: 21 individual tiles sitting strictly inside col (c * stride)
     for (let c = 0; c <= majorCols; c++) {
       const wx = c * stride;
       for (let r = 0; r < majorRows; r++) {
-        const p = worldToScreen(wx, r * stride + cornerGap);
-        const w = Math.max(1.5, cam.scale);
-        ctx.fillRect(p.x - w / 2, p.y, w, length * cam.scale);
+        const startY = r * stride + cornerGap;
+        const p = worldToScreen(wx, startY);
+        ctx.fillStyle = "#8a8f98";
+        ctx.fillRect(p.x, p.y, cam.scale, length * cam.scale);
+
+        if (cam.scale >= 3) {
+          ctx.strokeStyle = "rgba(55, 65, 81, 0.45)";
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          for (let i = 0; i <= length; i++) {
+            const ty = p.y + i * cam.scale;
+            ctx.moveTo(p.x, ty);
+            ctx.lineTo(p.x + cam.scale, ty);
+          }
+          ctx.strokeRect(p.x, p.y, cam.scale, length * cam.scale);
+          ctx.stroke();
+        }
       }
     }
     ctx.restore();
@@ -132,11 +176,11 @@ export function createSquareRenderer(canvas, options, plan = null) {
     ctx.font = `600 ${Math.max(7, Math.min(13, cam.scale * 4.2))}px ui-monospace, monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(71, 85, 105, 0.5)";
+    ctx.fillStyle = "rgba(71, 85, 105, 0.45)";
 
     for (let r = 1; r <= majorRows; r++) {
       for (let c = 1; c <= majorCols; c++) {
-        const center = worldToScreen((c - 0.5) * stride, (r - 0.5) * stride);
+        const center = worldToScreen((c - 0.5) * stride + 0.5, (r - 0.5) * stride + 0.5);
         ctx.fillText(`R${r}C${c}`, center.x, center.y);
       }
     }
@@ -158,19 +202,19 @@ export function createSquareRenderer(canvas, options, plan = null) {
 
       if (lm.side === "top") {
         const p1 = worldToScreen((lm.c1 - 1) * stride, 0);
-        const p2 = worldToScreen(lm.c2 * stride, 0);
+        const p2 = worldToScreen(lm.c2 * stride + 1, 0);
         x = p1.x; w = p2.x - p1.x; h = depth; y = p1.y - h - gap;
       } else if (lm.side === "bottom") {
         const p1 = worldToScreen((lm.c1 - 1) * stride, totalSubRows);
-        const p2 = worldToScreen(lm.c2 * stride, totalSubRows);
+        const p2 = worldToScreen(lm.c2 * stride + 1, totalSubRows);
         x = p1.x; w = p2.x - p1.x; h = depth; y = p1.y + gap;
       } else if (lm.side === "left") {
         const p1 = worldToScreen(0, (lm.r1 - 1) * stride);
-        const p2 = worldToScreen(0, lm.r2 * stride);
+        const p2 = worldToScreen(0, lm.r2 * stride + 1);
         w = depth; x = p1.x - w - gap; y = p1.y; h = p2.y - p1.y;
       } else {
         const p1 = worldToScreen(totalSubCols, (lm.r1 - 1) * stride);
-        const p2 = worldToScreen(totalSubCols, lm.r2 * stride);
+        const p2 = worldToScreen(totalSubCols, lm.r2 * stride + 1);
         w = depth; x = p1.x + gap; y = p1.y; h = p2.y - p1.y;
       }
 
@@ -209,7 +253,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
     ctx.save();
     for (const [id, wp] of Object.entries(UNITY_SQUARE.waypoints)) {
       const sub = gridToSub(wp.r, wp.c, wp.sr, wp.sc);
-      const p = worldToScreen(sub.x, sub.y);
+      const p = worldToScreen(sub.x + 0.5, sub.y + 0.5);
 
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
@@ -234,7 +278,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
     if (plan.BAND) {
       const b = plan.BAND;
       const center = gridToSub(b.r, b.c, b.sr, b.sc);
-      const sCenter = worldToScreen(center.x, center.y);
+      const sCenter = worldToScreen(center.x + 0.5, center.y + 0.5);
       const w = b.widthSub * cam.scale;
       const h = b.heightSub * cam.scale;
 
@@ -253,44 +297,31 @@ export function createSquareRenderer(canvas, options, plan = null) {
       ctx.restore();
     }
 
-    // 2. Cadet Contingents (each dot drawn in sub-tile units)
+    // 2. Cadet Contingents (each cadet snaps cleanly to 1x1 sub-tile)
     if (plan.CONTINGENTS) {
-      const dotSize = Math.max(2.2, cam.scale * 1.45);
       for (const ct of plan.CONTINGENTS) {
         const anchor = gridToSub(ct.r, ct.c, ct.sr, ct.sc);
         const halfW = ((ct.cols - 1) * ct.gapX) / 2;
         const halfH = ((ct.rows - 1) * ct.gapY) / 2;
 
         ctx.save();
-        ctx.fillStyle = ct.color;
-        ctx.strokeStyle = ct.stroke;
-        ctx.lineWidth = 0.7;
-
         for (let row = 0; row < ct.rows; row++) {
           for (let col = 0; col < ct.cols; col++) {
-            const wx = anchor.x - halfW + col * ct.gapX;
-            const wy = anchor.y - halfH + row * ct.gapY;
-            const p = worldToScreen(wx, wy);
-            ctx.fillRect(p.x - dotSize / 2, p.y - dotSize / 2, dotSize, dotSize);
-            if (cam.scale >= 2.2) {
-              ctx.strokeRect(p.x - dotSize / 2, p.y - dotSize / 2, dotSize, dotSize);
-            }
+            const wx = Math.round(anchor.x - halfW + col * ct.gapX);
+            const wy = Math.round(anchor.y - halfH + row * ct.gapY);
+            fillSubTile(wx, wy, ct.color, ct.stroke);
           }
         }
 
-        // Contingent commander marker dot (just behind rear row)
+        // Contingent commander marker (1x1 sub-tile behind rear row)
         if (ct.marker) {
-          const mp = worldToScreen(anchor.x, anchor.y - halfH - 5);
-          const mSize = Math.max(2.8, cam.scale * 1.6);
-          ctx.fillStyle = ct.stroke;
-          ctx.fillRect(mp.x - mSize / 2, mp.y - mSize / 2, mSize, mSize);
+          fillSubTile(Math.round(anchor.x), Math.round(anchor.y - halfH - 4), ct.stroke);
         }
 
-        // Subtle label above/over contingent when zoomed in enough
-        if (cam.scale >= 1.8) {
-          const lp = worldToScreen(anchor.x, anchor.y + halfH + 6);
+        if (cam.scale >= 2.2) {
+          const lp = worldToScreen(anchor.x + 0.5, anchor.y + halfH + 3.5);
           ctx.fillStyle = "#0f172a";
-          ctx.font = `700 ${Math.max(8, Math.min(11, cam.scale * 3.2))}px system-ui, sans-serif`;
+          ctx.font = `700 ${Math.max(8, Math.min(11, cam.scale * 2.4))}px system-ui, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(ct.label, lp.x, lp.y);
@@ -299,26 +330,21 @@ export function createSquareRenderer(canvas, options, plan = null) {
       }
     }
 
-    // 3. PC & P2IC Command Dots
+    // 3. PC & P2IC Command Tiles (exact 1x1 sub-tile squares)
     if (plan.COMMANDERS) {
       for (const cmd of plan.COMMANDERS) {
         const pos = gridToSub(cmd.r, cmd.c, cmd.sr, cmd.sc);
-        const p = worldToScreen(pos.x, pos.y);
-        const rad = Math.max(3.8, cam.scale * 2.1);
-
         ctx.save();
-        ctx.fillStyle = cmd.color;
-        ctx.strokeStyle = cmd.stroke;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        fillSubTile(pos.x, pos.y, cmd.color, cmd.stroke);
 
-        ctx.fillStyle = "#0f172a";
-        ctx.font = `800 ${Math.max(8, Math.min(11, cam.scale * 3.5))}px system-ui, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.fillText(cmd.label, p.x, p.y - rad - 4);
+        if (cam.scale >= 2) {
+          const lp = worldToScreen(Math.round(pos.x) + 0.5, Math.round(pos.y) - 0.6);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = `800 ${Math.max(7, Math.min(10, cam.scale * 2.1))}px system-ui, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(cmd.label, lp.x, lp.y);
+        }
         ctx.restore();
       }
     }
