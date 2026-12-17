@@ -41,7 +41,6 @@ export const UNITY_SQUARE = {
   // Named waypoints for choreography modules (1-based major row/col, 0..30 sub-tile)
   // PC / P2IC marks intentionally excluded from the base template.
   waypoints: {
-    BAND_HOLD:     { r: 5,  c: 9,  sr: 0,  sc: 15, label: "Band" },
     LEFT_TUNNEL:   { r: 13, c: 7,  sr: 30, sc: 15, label: "L Tunnel" },
     RIGHT_TUNNEL:  { r: 13, c: 11, sr: 30, sc: 15, label: "R Tunnel" },
     FUP_1_ENTRY:   { r: 13, c: 4,  sr: 30, sc: 15, label: "FUP 1 Entry" },
