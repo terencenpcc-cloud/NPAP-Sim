@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NPAP Parade Simulator — Unity Square Base Template</title>
-  <link rel="stylesheet" href="./style.css" />
+  <title>NPAP Parade Simulator — Unity Square</title>
+  <link rel="stylesheet" href="./style.css?v=3" />
 </head>
 <body>
   <header>
-    <h1>HTA Unity Square Base Template (13 × 17 Major | 31 × 31 Sub-tiles)</h1>
+    <h1>NPAP 2027 — HTA Unity Square (13 × 17 Major | 31 × 31 Sub-tiles)</h1>
     <div class="controls">
+      <label><input type="checkbox" id="chkFormations" checked /> Formations</label>
       <label><input type="checkbox" id="chkGrass" checked /> Grass Patches</label>
       <label><input type="checkbox" id="chkSub" checked /> Sub-tiles (zoom in)</label>
       <label><input type="checkbox" id="chkLabels" checked /> R/C Labels</label>
@@ -24,9 +25,11 @@
   </main>
 
   <script type="module">
-    import { createSquareRenderer } from "./engine/renderer.js?v=2";
+    import { createSquareRenderer } from "./engine/renderer.js?v=3";
+    import * as plan from "./plans/2027-option-a/contingents.js?v=3";
 
     const options = {
+      showFormations: true,
       showGrass: true,
       showSubGrid: true,
       showMajorLabels: true,
@@ -34,8 +37,11 @@
     };
 
     const canvas = document.getElementById("squareCanvas");
-    const renderer = createSquareRenderer(canvas, options);
+    const renderer = createSquareRenderer(canvas, options, plan);
 
+    document.getElementById("chkFormations").addEventListener("change", (e) => {
+      options.showFormations = e.target.checked; renderer.render();
+    });
     document.getElementById("chkGrass").addEventListener("change", (e) => {
       options.showGrass = e.target.checked; renderer.render();
     });
