@@ -313,9 +313,15 @@ export function createSquareRenderer(canvas, options, plan = null) {
           }
         }
 
-               // Contingent commander marker (1x1 sub-tile in front / below dark-grey bar)
-        if (ct.marker) {
-          fillSubTile(Math.round(anchor.x), Math.round(anchor.y + halfH + 3), ct.stroke);
+        // Contingent commander marker(s) (1x1 sub-tile in front / below dark-grey bar)
+        const ccOffsetY = ct.markerOffsetY ?? 3;
+        if (Array.isArray(ct.markers)) {
+          for (const colIdx of ct.markers) {
+            const mx = Math.round(anchor.x - halfW + colIdx * ct.gapX);
+            fillSubTile(mx, Math.round(anchor.y + halfH + ccOffsetY), ct.stroke);
+          }
+        } else if (ct.marker) {
+          fillSubTile(Math.round(anchor.x), Math.round(anchor.y + halfH + ccOffsetY), ct.stroke);
         }
 
         if (cam.scale >= 2.2) {
