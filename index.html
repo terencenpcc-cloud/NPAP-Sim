@@ -76,11 +76,14 @@
     import { initUI } from "./engine/ui.js?v=6";
     import * as plan from "./plans/2027-option-a/contingents.js?v=6";
 
-    // Temporary empty modules until Step 4 fills them in
+    import marchIn  from "./plans/2027-option-a/modules/01-march-in.js?v=7";
+    import ceremony from "./plans/2027-option-a/modules/02-ceremony.js?v=7";
+    import marchOut from "./plans/2027-option-a/modules/03-march-out.js?v=7";
+
     const modules = {
-      "march-in":  { title: "March In",  steps: [] },
-      "ceremony":  { title: "Ceremony",  steps: [] },
-      "march-out": { title: "March Out", steps: [] },
+      "march-in":  marchIn,
+      "ceremony":  ceremony,
+      "march-out": marchOut,
     };
 
     const options = {
