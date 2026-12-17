@@ -28,21 +28,20 @@ export const UNITY_SQUARE = {
   ],
 
   // Exterior landmarks positioned in major grid units (1-based)
+  // depthSub controls vertical height in sub-tiles (scales cleanly with zoom)
   landmarks: [
-    { id: "BLK_12",       label: "BLK 12 / TRAINING COMMAND", side: "top",    c1: 1,  c2: 17 },
-    { id: "BLK_11",       label: "BLK 11",                    side: "left",   r1: 1,  r2: 13 },
-    { id: "HARMONY_HALL", label: "BLK 1 / HARMONY HALL",      side: "right",  r1: 1,  r2: 13 },
-    { id: "GRANDSTAND",   label: "GRANDSTAND (DRILL SHED)",   side: "bottom", c1: 5,  c2: 13 },
-    { id: "FUP_1",        label: "FUP 1",                     side: "bottom", c1: 1,  c2: 4,  kind: "fup" },
-    { id: "FUP_2",        label: "FUP 2",                     side: "bottom", c1: 14, c2: 17, kind: "fup" },
+    { id: "BLK_12",       label: "BLK 12 / TRAINING COMMAND", side: "top",    c1: 1,  c2: 17, depthSub: 18 },
+    { id: "BLK_11",       label: "BLK 11",                    side: "left",   r1: 1,  r2: 13, depthSub: 18 },
+    { id: "HARMONY_HALL", label: "BLK 1 / HARMONY HALL",      side: "right",  r1: 1,  r2: 13, depthSub: 18 },
+    { id: "GRANDSTAND",   label: "GRANDSTAND (DRILL SHED)",   side: "bottom", c1: 5,  c2: 13, depthSub: 100 },
+    { id: "FUP_1",        label: "FUP 1",                     side: "bottom", c1: 3,  c2: 4,  depthSub: 100, kind: "fup" },
+    { id: "FUP_2",        label: "FUP 2",                     side: "bottom", c1: 14, c2: 15, depthSub: 100, kind: "fup" },
   ],
 
   // Named waypoints for choreography modules (1-based major row/col, 0..30 sub-tile)
-  // Juniors can adjust or add markers here without touching engine code.
+  // PC / P2IC marks intentionally excluded from the base template.
   waypoints: {
     BAND_HOLD:     { r: 5,  c: 9,  sr: 0,  sc: 15, label: "Band" },
-    PC_MARK:       { r: 10, c: 9,  sr: 30, sc: 15, label: "PC Mark" },
-    P2IC_SUB_MARK: { r: 11, c: 9,  sr: 15, sc: 15, label: "P2IC Sub" },
     LEFT_TUNNEL:   { r: 13, c: 7,  sr: 30, sc: 15, label: "L Tunnel" },
     RIGHT_TUNNEL:  { r: 13, c: 11, sr: 30, sc: 15, label: "R Tunnel" },
     FUP_1_ENTRY:   { r: 13, c: 4,  sr: 30, sc: 15, label: "FUP 1 Entry" },
