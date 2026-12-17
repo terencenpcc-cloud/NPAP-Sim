@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPAP Parade Simulator — Unity Square Base Template</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <h1>HTA Unity Square Base Template (13 × 17 Major | 31 × 31 Sub-tiles)</h1>
+    <div class="controls">
+      <label><input type="checkbox" id="chkGrass" checked /> Grass Patches</label>
+      <label><input type="checkbox" id="chkSub" checked /> Sub-tiles (zoom in)</label>
+      <label><input type="checkbox" id="chkLabels" checked /> R/C Labels</label>
+      <label><input type="checkbox" id="chkWaypoints" checked /> Waypoints</label>
+      <button id="btnReset">Fit View</button>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="squareCanvas"></canvas>
+    <div class="hint">Drag to pan · Scroll to zoom</div>
+  </main>
+
+  <script type="module">
+    import { createSquareRenderer } from "./engine/renderer.js";
+
+    const options = {
+      showGrass: true,
+      showSubGrid: true,
+      showMajorLabels: true,
+      showWaypoints: true,
+    };
+
+    const canvas = document.getElementById("squareCanvas");
+    const renderer = createSquareRenderer(canvas, options);
+
+    document.getElementById("chkGrass").addEventListener("change", (e) => {
+      options.showGrass = e.target.checked; renderer.render();
+    });
+    document.getElementById("chkSub").addEventListener("change", (e) => {
+      options.showSubGrid = e.target.checked; renderer.render();
+    });
+    document.getElementById("chkLabels").addEventListener("change", (e) => {
+      options.showMajorLabels = e.target.checked; renderer.render();
+    });
+    document.getElementById("chkWaypoints").addEventListener("change", (e) => {
+      options.showWaypoints = e.target.checked; renderer.render();
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      renderer.fitToScreen(); renderer.render();
+    });
+  </script>
+</body>
+</html>
