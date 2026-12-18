@@ -2,8 +2,8 @@
 // Constant-speed March In (16 sub-tiles/s) with uniform 6-grid column gaps
 // and seamless CFP handoff from Step 6 into Step 7.
 
-const FUP1_TURN = (r) => ({ r, c: 4,  sr: 29, sc: 29 });
-const FUP2_TURN = (r) => ({ r, c: 14, sr: 29, sc: 1  });
+const FUP1_TURN = (r) => ({ r, c: 4,  sr: 28, sc: 29 });
+const FUP2_TURN = (r) => ({ r, c: 14, sr: 28, sc: 1  });
 const SPEED = 16; // sub-tiles per second
 
 export default {
