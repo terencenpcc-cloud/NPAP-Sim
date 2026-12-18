@@ -76,13 +76,13 @@ export default {
         { unit: "GOH_1", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "GOH_1", delay: 3.9, duration: 9 },
       ],
     },
-    {
+       {
       label: "7. CFP + P2IC pivot around State Flag into formed-up position",
       cue: "CFP Form Up",
       duration: 4,
       actions: [
-        { unit: "CFP",  type: "cfpPivot", to: "CFP", delay: 0 },
-        { unit: "P2IC", type: "cfpPivot", to: "CFP", delay: 0, behindDist: 3 },
+        { unit: "CFP",  type: "cfpPivot", to: "CFP",                  delay: 0 },
+        { unit: "P2IC", type: "cfpPivot", to: "P2IC", pivotAt: "CFP", delay: 0, behindDist: 3 },
       ],
     },
   ],
