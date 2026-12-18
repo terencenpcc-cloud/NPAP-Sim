@@ -15,7 +15,7 @@ export default {
       cue: "Band Quick March",
       duration: 6,
       actions: [
-        { unit: "BAND", type: "march", from: { r: 5, c: 1, sr: 15, sc: 0 }, to: "BAND", delay: 0 },
+        { unit: "BAND", type: "march", from: { r: 5, c: 1, sr: 20, sc: 0 }, to: "BAND", delay: 0 },
       ],
     },
     {
