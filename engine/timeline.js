@@ -81,12 +81,13 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
     }
   }
 
-  // CC marker(s) stay outside the pivot at +ccOffsetY, synced to their rank
+  // Attach CC marker(s): stay strictly on the outer lane (cornerY + ccOffsetY),
+  // hold/ease cleanly across the corner while the aligned rank pivots, and stay centered.
   const ccOffsetY = ct.markerOffsetY ?? 3;
   const markerColIndices = Array.isArray(ct.markers)
     ? ct.markers
     : ct.marker
-      ? [Math.floor((ct.cols - 1) / 2)]
+      ? [(ct.cols - 1) / 2] // exact center for even or odd column counts
       : [];
 
   for (const colIdx of markerColIndices) {
@@ -96,8 +97,32 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
     const s = Math.min(rankMaxS, leadS - rankFromLead * rankGap);
     if (s < 0) continue;
 
-    const pt = samplePivotPoint(fromX, fromY, cornerY, dirX, -ccOffsetY, s, turnSpan);
-    cadets.push({ x: pt.x, y: pt.y, isMarker: true });
+    const ccLineX = fromX + dirX * ccOffsetY;
+    const ccLineY = cornerY + ccOffsetY;
+    let mx, my;
+
+    if (s <= leg1 - ccOffsetY) {
+      // Leg 1: Straight North on the outer line
+      mx = ccLineX;
+      my = fromY - s;
+    } else if (s <= leg1) {
+      // Approaching the corner: ease to a gentle hold on the exact outer corner spot
+      const p = (s - (leg1 - ccOffsetY)) / Math.max(0.001, ccOffsetY);
+      mx = ccLineX;
+      my = (cornerY + 2 * ccOffsetY) - p * ccOffsetY;
+    } else if (s <= leg1 + turnSpan) {
+      // Pivot phase: CC slows down & glides horizontally to line up under its rank
+      const p = (s - leg1) / Math.max(0.001, turnSpan);
+      mx = ccLineX - dirX * ccOffsetY * p;
+      my = ccLineY;
+    } else {
+      // Leg 2: Straight East/West directly aligned with its middle rank
+      const sLeg2 = s - leg1 - turnSpan;
+      mx = fromX + dirX * sLeg2;
+      my = ccLineY;
+    }
+
+    cadets.push({ x: mx, y: my, isMarker: true });
   }
 
   return cadets;
