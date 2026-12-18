@@ -22,7 +22,7 @@ export const BAND = {
   color: "#7e22ce",
   stroke: "#581c87",
   r: 5, c: 9, sr: 20, sc: 15,
-  widthSub: 82,
+  widthSub: 50,
   heightSub: 18,
   musicianRows: 3,
   musicianCols: 14,
