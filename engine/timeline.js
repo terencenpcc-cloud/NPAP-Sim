@@ -150,6 +150,28 @@ function buildCFPPivotAroundFlag(ct, anchorBase, heading) {
   }
   return cadets;
 }
+function samplePolyline(points, dist) {
+  let remaining = Math.max(0, dist);
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+    if (remaining <= segLen || i === points.length - 2) {
+      const p = segLen > 0 ? Math.min(1, remaining / segLen) : 1;
+      return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
+    }
+    remaining -= segLen;
+  }
+  return points[points.length - 1];
+}
+
+function polylineLength(points) {
+  let total = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    total += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
+  }
+  return total;
+}
 
 export function createTimeline({ plan, onFrame }) {
   const contingentMap = {};
@@ -188,6 +210,7 @@ export function createTimeline({ plan, onFrame }) {
     const unitVisible = {};
     const unitRotations = {};
     const unitCadets = {};
+    const unitCCPositions = {}; // unitId -> array of { x, y } overrides for CC marker(s)
 
     for (const [id, pos] of Object.entries(basePositions)) {
       unitPositions[id] = { ...pos };
@@ -218,7 +241,11 @@ export function createTimeline({ plan, onFrame }) {
         }
 
         if (t >= stepEnd) {
-          if (act.hideOnComplete) {
+          if (act.ccIndex !== undefined && Array.isArray(act.path) && act.path.length > 0) {
+            if (!unitCCPositions[act.unit]) unitCCPositions[act.unit] = [];
+            unitCCPositions[act.unit][act.ccIndex] = resolvePoint(act.path[act.path.length - 1], basePositions);
+          } else if (act.hideOnComplete) {
+
             unitVisible[act.unit] = false;
           } else {
             unitVisible[act.unit] = true;
@@ -324,6 +351,21 @@ export function createTimeline({ plan, onFrame }) {
               const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
               unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
             }
+          } else if (act.type === "multiMarch" && Array.isArray(act.path) && act.path.length >= 2) {
+            const pts = act.path.map((p) => resolvePoint(p, basePositions)).filter(Boolean);
+            if (pts.length >= 2) {
+              const totalLen = polylineLength(pts);
+              const d = act.speed
+                ? Math.min(totalLen, (t - elapsed - delay) * act.speed)
+                : rawP * totalLen;
+              const pos = samplePolyline(pts, d);
+              if (act.ccIndex !== undefined) {
+                if (!unitCCPositions[act.unit]) unitCCPositions[act.unit] = [];
+                unitCCPositions[act.unit][act.ccIndex] = pos;
+              } else {
+                unitPositions[act.unit] = pos;
+              }
+            }
           } else if (act.type === "march" && from && to) {
             const p = act.linear ? rawP : ease(rawP);
             unitPositions[act.unit] = {
@@ -374,6 +416,7 @@ export function createTimeline({ plan, onFrame }) {
       unitRotations,
       unitCadets,
       focusPaths,
+      unitCCPositions,
     };
   }
 
