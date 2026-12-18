@@ -58,8 +58,10 @@ export function createSquareRenderer(canvas, options, plan = null) {
     };
   }
 
-  function fillSubTile(subX, subY, fill, stroke = null) {
-    const p = worldToScreen(Math.round(subX), Math.round(subY));
+    function fillSubTile(subX, subY, fill, stroke = null, snap = true) {
+    const x = snap ? Math.round(subX) : subX;
+    const y = snap ? Math.round(subY) : subY;
+    const p = worldToScreen(x, y);
     ctx.fillStyle = fill;
     ctx.fillRect(p.x, p.y, cam.scale, cam.scale);
     if (stroke && cam.scale >= 2.5) {
@@ -294,12 +296,14 @@ export function createSquareRenderer(canvas, options, plan = null) {
     ctx.restore();
   }
 
-  function drawFormations() {
+    function drawFormations() {
     if (!options.showFormations || !plan) return;
     const focus = options.focusedUnit;
+    const visibleMap = frameState?.unitVisible;
+    const rotMap = frameState?.unitRotations;
 
     // 1. NPCC Band
-    if (plan.BAND) {
+    if (plan.BAND && (visibleMap ? visibleMap[plan.BAND.id] !== false : true)) {
       const b = plan.BAND;
       const center = unitAnchor(b);
       const sCenter = worldToScreen(center.x + 0.5, center.y + 0.5);
@@ -322,56 +326,78 @@ export function createSquareRenderer(canvas, options, plan = null) {
       ctx.restore();
     }
 
-    // 2. Cadet Contingents
+    // 2. Cadet Contingents (supports smooth motion + column-to-line pivot)
     if (plan.CONTINGENTS) {
       for (const ct of plan.CONTINGENTS) {
+        if (visibleMap && visibleMap[ct.id] === false) continue;
+
         const anchor = unitAnchor(ct);
+        const angle = rotMap?.[ct.id] ?? 0;
         const halfW = ((ct.cols - 1) * ct.gapX) / 2;
         const halfH = ((ct.rows - 1) * ct.gapY) / 2;
+        const ccOffsetY = ct.markerOffsetY ?? 3;
+        const sAnchor = worldToScreen(anchor.x + 0.5, anchor.y + 0.5);
 
         ctx.save();
         ctx.globalAlpha = focus && focus !== ct.id ? 0.16 : 1;
+        ctx.translate(sAnchor.x, sAnchor.y);
+        if (angle !== 0) ctx.rotate(angle);
+
+        ctx.fillStyle = ct.color;
+        ctx.strokeStyle = ct.stroke;
+        ctx.lineWidth = 0.6;
 
         for (let row = 0; row < ct.rows; row++) {
           for (let col = 0; col < ct.cols; col++) {
-            const wx = Math.round(anchor.x - halfW + col * ct.gapX);
-            const wy = Math.round(anchor.y - halfH + row * ct.gapY);
-            fillSubTile(wx, wy, ct.color, ct.stroke);
+            const ox = (-halfW + col * ct.gapX - 0.5) * cam.scale;
+            const oy = (-halfH + row * ct.gapY - 0.5) * cam.scale;
+            ctx.fillRect(ox, oy, cam.scale, cam.scale);
+            if (cam.scale >= 2.5) ctx.strokeRect(ox, oy, cam.scale, cam.scale);
           }
         }
 
-        const ccOffsetY = ct.markerOffsetY ?? 3;
+        // Contingent commander marker(s) rotate with the contingent
+        ctx.fillStyle = ct.stroke;
         if (Array.isArray(ct.markers)) {
           for (const colIdx of ct.markers) {
-            const mx = Math.round(anchor.x - halfW + colIdx * ct.gapX);
-            fillSubTile(mx, Math.round(anchor.y + halfH + ccOffsetY), ct.stroke);
+            const mx = (-halfW + colIdx * ct.gapX - 0.5) * cam.scale;
+            const my = (halfH + ccOffsetY - 0.5) * cam.scale;
+            ctx.fillRect(mx, my, cam.scale, cam.scale);
           }
         } else if (ct.marker) {
-          fillSubTile(Math.round(anchor.x), Math.round(anchor.y + halfH + ccOffsetY), ct.stroke);
+          const my = (halfH + ccOffsetY - 0.5) * cam.scale;
+          ctx.fillRect(-0.5 * cam.scale, my, cam.scale, cam.scale);
         }
 
+        ctx.restore();
+
+        // Keep label upright underneath contingent
         if (cam.scale >= 2.2 || focus === ct.id) {
+          ctx.save();
+          ctx.globalAlpha = focus && focus !== ct.id ? 0.16 : 1;
           const lp = worldToScreen(anchor.x + 0.5, anchor.y + halfH + 5.5);
           ctx.fillStyle = "#0f172a";
           ctx.font = `700 ${Math.max(8, Math.min(11, cam.scale * 2.4))}px system-ui, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(ct.label, lp.x, lp.y);
+          ctx.restore();
         }
-        ctx.restore();
       }
     }
 
-    // 3. PC & P2IC Command Tiles
+    // 3. PC & P2IC Command Tiles (smooth sub-tile motion, no snapping)
     if (plan.COMMANDERS) {
       for (const cmd of plan.COMMANDERS) {
+        if (visibleMap && visibleMap[cmd.id] === false) continue;
+
         const pos = unitAnchor(cmd);
         ctx.save();
         ctx.globalAlpha = focus && focus !== cmd.id ? 0.18 : 1;
-        fillSubTile(pos.x, pos.y, cmd.color, cmd.stroke);
+        fillSubTile(pos.x, pos.y, cmd.color, cmd.stroke, false);
 
         if (cam.scale >= 2 || focus === cmd.id) {
-          const lp = worldToScreen(Math.round(pos.x) + 0.5, Math.round(pos.y) - 0.6);
+          const lp = worldToScreen(pos.x + 0.5, pos.y - 0.6);
           ctx.fillStyle = "#0f172a";
           ctx.font = `800 ${Math.max(7, Math.min(10, cam.scale * 2.1))}px system-ui, sans-serif`;
           ctx.textAlign = "center";
