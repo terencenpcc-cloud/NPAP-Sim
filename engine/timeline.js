@@ -111,6 +111,55 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
 
   return cadets;
 }
+/**
+ * Rigid block helper for CFP (+ optional P2IC centered behind it).
+ * `heading` in radians:
+ *   0           = facing South (formed up: 2 rows of 4)
+ *  -Math.PI / 2 = facing East  (marching along R10: 4 rows of 2)
+ *   Math.PI     = facing North (marching out of FUP 1: 2 rows of 4)
+ */
+function rotateLocal(lx, ly, theta) {
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  return { x: lx * c - ly * s, y: lx * s + ly * c };
+}
+
+function buildCFPBlock(ct, centerX, centerY, heading) {
+  const halfW = ((ct.cols - 1) * ct.gapX) / 2;
+  const halfH = ((ct.rows - 1) * ct.gapY) / 2;
+  const cadets = [];
+
+  for (let row = 0; row < ct.rows; row++) {
+    for (let col = 0; col < ct.cols; col++) {
+      const lx = -halfW + col * ct.gapX;
+      const ly = -halfH + row * ct.gapY;
+      const off = rotateLocal(lx, ly, heading);
+      cadets.push({ x: centerX + off.x, y: centerY + off.y, isMarker: false });
+    }
+  }
+  return cadets;
+}
+
+function buildCFPPivotAroundFlag(ct, anchorBase, heading) {
+  const halfW = ((ct.cols - 1) * ct.gapX) / 2;
+  const halfH = ((ct.rows - 1) * ct.gapY) / 2;
+  // State Flag = front row, viewer's left (col 0, row 1)
+  const px = -halfW;
+  const py = halfH;
+  const flagWorldX = anchorBase.x + px;
+  const flagWorldY = anchorBase.y + py;
+  const cadets = [];
+
+  for (let row = 0; row < ct.rows; row++) {
+    for (let col = 0; col < ct.cols; col++) {
+      const lx = -halfW + col * ct.gapX;
+      const ly = -halfH + row * ct.gapY;
+      const off = rotateLocal(lx - px, ly - py, heading);
+      cadets.push({ x: flagWorldX + off.x, y: flagWorldY + off.y, isMarker: false });
+    }
+  }
+  return cadets;
+}
 
 export function createTimeline({ plan, onFrame }) {
   const contingentMap = {};
@@ -210,6 +259,60 @@ export function createTimeline({ plan, onFrame }) {
               const pt = samplePivotPoint(turnAt.x, from.y, turnAt.y, dirX, distFromPivot, rawP * totalS, turnSpan);
               unitPositions[act.unit] = { x: pt.x, y: pt.y };
             }
+                      } else if (act.type === "cfpMarch" && from && turnAt && to) {
+            // Moves CFP as 2x4 (North) -> turns 90° -> 4x2 (East), or P2IC centered behind
+            const leg1 = Math.max(0, from.y - turnAt.y);
+            const leg2 = Math.abs(to.x - turnAt.x);
+            const turnSpan = act.turnSpan ?? 5;
+            const totalS = leg1 + turnSpan + leg2;
+            const s = rawP * totalS;
+            const dirX = to.x >= turnAt.x ? 1 : -1;
+
+            let cx, cy, heading;
+            if (s <= leg1) {
+              cx = turnAt.x;
+              cy = from.y - s;
+              heading = Math.PI; // Facing North: 2 rows of 4
+            } else if (s <= leg1 + turnSpan) {
+              const p = (s - leg1) / turnSpan;
+              cx = turnAt.x;
+              cy = turnAt.y;
+              heading = Math.PI - p * (Math.PI / 2) * (dirX === 1 ? -1 : 1);
+            } else {
+              const s2 = s - leg1 - turnSpan;
+              cx = turnAt.x + dirX * s2;
+              cy = turnAt.y;
+              heading = dirX === 1 ? -Math.PI / 2 : Math.PI / 2; // Facing East: 4 rows of 2
+            }
+
+            const ct = contingentMap[act.unit];
+            if (ct) {
+              unitCadets[act.unit] = buildCFPBlock(ct, cx, cy, heading);
+            } else {
+              // P2IC centered behind CFP (local y = -(halfH + 4) = -5)
+              const off = rotateLocal(0, -(act.behindDist ?? 5), heading);
+              unitPositions[act.unit] = { x: cx + off.x, y: cy + off.y };
+            }
+          } else if (act.type === "cfpPivot" && to) {
+            // Pivots 90° around the State Flag from East (4x2) into South (2x4 formed up)
+            const heading = -Math.PI / 2 * (1 - ease(rawP));
+            const ct = contingentMap[act.unit];
+            if (ct) {
+              unitCadets[act.unit] = buildCFPPivotAroundFlag(ct, to, heading);
+            } else {
+              // P2IC swings in sync around the same State Flag pivot
+              const refCt = contingentMap["CFP"];
+              const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
+              const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
+              const px = -halfW;
+              const py = halfH;
+              const flagWorldX = to.x + px;
+              const flagWorldY = to.y + py;
+              const behind = act.behindDist ?? 5;
+              const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
+              unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
+            }
+
           } else if (act.type === "march" && from && to) {
             const p = ease(rawP);
             unitPositions[act.unit] = {
