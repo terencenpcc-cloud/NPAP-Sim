@@ -1,8 +1,9 @@
 // engine/timeline.js
 // Playback engine with startHidden, smooth sub-tile motion,
-// and per-rank inner-pivot wheeling ("fanning") math.
+// and synchronized per-rank inner-pivot wheeling (inner cadet pivots on the spot,
+// middle & outer cadets accelerate around the arc so ranks stay straight).
 
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=9";
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=10";
 
 export function resolvePoint(ref, basePositions) {
   if (!ref) return null;
@@ -21,39 +22,35 @@ export function resolvePoint(ref, basePositions) {
 }
 
 /**
- * Compute position of a single point along an L-shaped path with a circular corner pivot.
- * - `from`: starting (x, y) of the inner pivot line
- * - `cornerY`: y-coordinate where the inner pivot begins its 90° wheel
- * - `toX`: final x-coordinate along the target row
- * - `dirX`: +1 for turning Right (East, from FUP 1), -1 for turning Left (West, from FUP 2)
- * - `distFromPivot`: radial distance `r` of this cadet from the innermost cadet
- * - `s`: arc-length distance traveled by the innermost cadet from `from`
+ * Synchronized per-rank pivot:
+ * - Inner cadet (distFromPivot = 0) stays anchored at (fromX, cornerY) during the 90° turn.
+ * - All cadets in the same rank share the EXACT same `theta`, so outer cadets move faster
+ *   around the arc and finish the wheel at the exact same instant with zero lag.
  */
-function samplePivotPoint(fromX, fromY, cornerY, toX, dirX, distFromPivot, s) {
-  const leg1 = Math.max(0, fromY - cornerY); // marching North (decreasing y)
-  const turnArc = Math.max(1.5, distFromPivot * (Math.PI / 2)); // quarter-circle arc length
+function samplePivotPoint(fromX, fromY, cornerY, dirX, distFromPivot, s, turnSpan) {
+  const leg1 = Math.max(0, fromY - cornerY);
   const effectiveS = Math.max(0, s);
 
+  // Leg 1: Straight North column (inner cadet on turn side)
   if (effectiveS <= leg1) {
-    // Straight North column: inner cadet is on the turn side (front row of formed-up line)
     return {
       x: fromX - dirX * distFromPivot,
       y: fromY - effectiveS,
     };
   }
 
-  const sAfterCorner = effectiveS - leg1;
-  if (sAfterCorner <= turnArc) {
-    // Fanning 90° around the innermost cadet at (fromX, cornerY)
-    const theta = (sAfterCorner / turnArc) * (Math.PI / 2);
+  // Wheel: Inner cadet pivots on the spot while outer cadets sweep 90° in sync
+  const sTurn = effectiveS - leg1;
+  if (sTurn <= turnSpan) {
+    const theta = (sTurn / turnSpan) * (Math.PI / 2);
     return {
       x: fromX - dirX * distFromPivot * Math.cos(theta),
       y: cornerY - distFromPivot * Math.sin(theta),
     };
   }
 
-  // Straight horizontal march toward formed-up line
-  const sLeg2 = sAfterCorner - turnArc;
+  // Leg 2: Straight horizontal march — all cadets in the rank share the exact same X
+  const sLeg2 = sTurn - turnSpan;
   return {
     x: fromX + dirX * sLeg2,
     y: cornerY - distFromPivot,
@@ -62,39 +59,38 @@ function samplePivotPoint(fromX, fromY, cornerY, toX, dirX, distFromPivot, s) {
 
 function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
   const dirX = anchorBase.x >= turnAt.x ? 1 : -1;
-  const cornerY = turnAt.y + (ct.rows - 1) * (ct.gapY ?? 2) / 2; // front-row y line
-  const fromX = turnAt.x; // inner pivot column x
+  const fromX = turnAt.x;       // exact inner column (e.g. C4 sc:29 or C14 sc:1)
+  const cornerY = turnAt.y;     // exact pivot row (1 grid above dark-grey bar: sr:29)
   const fromY = from.y;
   const halfW = ((ct.cols - 1) * ct.gapX) / 2;
-  const halfH = ((ct.rows - 1) * ct.gapY) / 2;
+  const turnSpan = act.turnSpan ?? 5; // distance-equivalent spent pivoting on the spot
 
   const leg1 = Math.max(0, fromY - cornerY);
   const leg2 = Math.abs(anchorBase.x - fromX) + halfW;
-  const rankGap = act.rankGap ?? ct.gapX; // distance between consecutive ranks in column
-  const totalRanks = ct.cols;
-  const maxS = leg1 + leg2 + (totalRanks - 1) * rankGap + (ct.rows - 1) * ct.gapY * 1.2;
+  const rankGap = act.rankGap ?? ct.gapX;
+  const maxS = leg1 + turnSpan + leg2 + (ct.cols - 1) * rankGap;
 
   const leadS = rawP * maxS;
   const cadets = [];
 
-  // Rank order: East turn (dirX = +1) leads with rightmost column; West turn leads with leftmost
+  // East turn (dirX = +1) leads with rightmost column; West turn leads with leftmost
   for (let colIdx = 0; colIdx < ct.cols; colIdx++) {
     const rankFromLead = dirX === 1 ? (ct.cols - 1 - colIdx) : colIdx;
     const rankTargetX = anchorBase.x - halfW + colIdx * ct.gapX;
-    const rankMaxS = leg1 + Math.abs(rankTargetX - fromX);
+    const rankMaxS = leg1 + turnSpan + Math.abs(rankTargetX - fromX);
     const s = Math.min(rankMaxS, leadS - rankFromLead * rankGap);
 
-    if (s < 0) continue; // rank hasn't stepped out of FUP yet
+    if (s < 0) continue;
 
     for (let rowIdx = 0; rowIdx < ct.rows; rowIdx++) {
-      // Front row (rowIdx = ct.rows - 1) is the innermost cadet (distFromPivot = 0)
+      // Front row (rowIdx = ct.rows - 1) is the innermost pivot cadet (distFromPivot = 0)
       const distFromPivot = (ct.rows - 1 - rowIdx) * (ct.gapY ?? 2);
-      const pt = samplePivotPoint(fromX, fromY, cornerY, rankTargetX, dirX, distFromPivot, s);
+      const pt = samplePivotPoint(fromX, fromY, cornerY, dirX, distFromPivot, s, turnSpan);
       cadets.push({ x: pt.x, y: pt.y, isMarker: false });
     }
   }
 
-  // Also attach CC marker(s) riding with their rank
+  // Attach CC marker(s) synced to their rank (distFromPivot = -ccOffsetY)
   const ccOffsetY = ct.markerOffsetY ?? 3;
   const markerColIndices = Array.isArray(ct.markers)
     ? ct.markers
@@ -105,12 +101,11 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
   for (const colIdx of markerColIndices) {
     const rankFromLead = dirX === 1 ? (ct.cols - 1 - colIdx) : colIdx;
     const rankTargetX = anchorBase.x - halfW + colIdx * ct.gapX;
-    const rankMaxS = leg1 + Math.abs(rankTargetX - fromX);
+    const rankMaxS = leg1 + turnSpan + Math.abs(rankTargetX - fromX);
     const s = Math.min(rankMaxS, leadS - rankFromLead * rankGap);
     if (s < 0) continue;
 
-    // CC sits in front of the innermost cadet (distFromPivot = -ccOffsetY)
-    const pt = samplePivotPoint(fromX, fromY, cornerY, rankTargetX, dirX, -ccOffsetY, s);
+    const pt = samplePivotPoint(fromX, fromY, cornerY, dirX, -ccOffsetY, s, turnSpan);
     cadets.push({ x: pt.x, y: pt.y, isMarker: true });
   }
 
@@ -153,7 +148,7 @@ export function createTimeline({ plan, onFrame }) {
     const unitPositions = {};
     const unitVisible = {};
     const unitRotations = {};
-    const unitCadets = {}; // unitId -> array of { x, y, isMarker } during snakeWheel
+    const unitCadets = {};
 
     for (const [id, pos] of Object.entries(basePositions)) {
       unitPositions[id] = { ...pos };
@@ -205,13 +200,14 @@ export function createTimeline({ plan, onFrame }) {
             if (ct) {
               unitCadets[act.unit] = buildSnakeCadets(ct, to, from, turnAt, rawP, act);
             } else {
-              // Single command dot (e.g. P2IC) fanning behind CFP
+              // Single command dot (e.g. P2IC) fanning in sync behind CFP
               const dirX = to.x >= turnAt.x ? 1 : -1;
               const distFromPivot = act.distFromPivot ?? 0;
+              const turnSpan = act.turnSpan ?? 5;
               const leg1 = Math.max(0, from.y - turnAt.y);
               const leg2 = Math.abs(to.x - turnAt.x);
-              const totalS = leg1 + leg2 + distFromPivot * (Math.PI / 2);
-              const pt = samplePivotPoint(turnAt.x, from.y, turnAt.y, to.x, dirX, distFromPivot, rawP * totalS);
+              const totalS = leg1 + turnSpan + leg2;
+              const pt = samplePivotPoint(turnAt.x, from.y, turnAt.y, dirX, distFromPivot, rawP * totalS, turnSpan);
               unitPositions[act.unit] = { x: pt.x, y: pt.y };
             }
           } else if (act.type === "march" && from && to) {
