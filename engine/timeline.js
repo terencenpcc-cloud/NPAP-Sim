@@ -213,10 +213,22 @@ export function createTimeline({ plan, onFrame }) {
           const activeDur = Math.max(0.001, (act.duration ?? (dur - delay)));
           const rawP = Math.max(0, Math.min(1, (t - elapsed - delay) / activeDur));
 
-          if (act.type === "snakeWheel" && from && turnAt && to) {
+                   if (act.type === "snakeWheel" && from && turnAt && to) {
             const ct = contingentMap[act.unit];
             if (ct) {
-              unitCadets[act.unit] = buildSnakeCadets(ct, to, from, turnAt, rawP, act);
+              // Constant speed mode keeps spacing uniform across all contingents
+              let p = rawP;
+              if (act.speed) {
+                const halfW = ((ct.cols - 1) * ct.gapX) / 2;
+                const rankGap = act.rankGap ?? ct.gapX;
+                const turnSpan = act.turnSpan ?? Math.min(2.4, rankGap * 0.8);
+                const leg1 = Math.max(0, from.y - turnAt.y);
+                const leg2 = Math.abs(to.x - turnAt.x) + halfW;
+                const maxS = leg1 + turnSpan + leg2 + (ct.cols - 1) * rankGap;
+                const dist = (t - elapsed - delay) * act.speed;
+                p = Math.max(0, Math.min(1, dist / maxS));
+              }
+              unitCadets[act.unit] = buildSnakeCadets(ct, to, from, turnAt, p, act);
             } else {
               const dirX = to.x >= turnAt.x ? 1 : -1;
               const distFromPivot = act.distFromPivot ?? 0;
@@ -224,46 +236,53 @@ export function createTimeline({ plan, onFrame }) {
               const leg1 = Math.max(0, from.y - turnAt.y);
               const leg2 = Math.abs(to.x - turnAt.x);
               const totalS = leg1 + turnSpan + leg2;
-              const pt = samplePivotPoint(turnAt.x, from.y, turnAt.y, dirX, distFromPivot, rawP * totalS, turnSpan);
+              const s = act.speed ? Math.min(totalS, (t - elapsed - delay) * act.speed) : rawP * totalS;
+              const pt = samplePivotPoint(turnAt.x, from.y, turnAt.y, dirX, distFromPivot, s, turnSpan);
               unitPositions[act.unit] = { x: pt.x, y: pt.y };
             }
-                   } else if (act.type === "cfpFan" && from && turnAt && to) {
-            // Marches North as 2 rows of 4 (ranks = ct.rows, width = ct.cols)
-            // and fans around the innermost (rightmost) cadet into 4 rows of 2 facing East.
+          } else if (act.type === "cfpFan" && from && turnAt && to) {
+            // Marches North as 2 rows of 4 and fans into 4 rows of 2 facing East,
+            // finishing at the EXACT start coordinates of Step 7's cfpPivot.
             const ct = contingentMap[act.unit] || contingentMap["CFP"];
             const dirX = to.x >= turnAt.x ? 1 : -1;
             const rankGap = act.rankGap ?? ct.gapY ?? 2;
             const turnSpan = act.turnSpan ?? 2.4;
             const halfW = ((ct.cols - 1) * ct.gapX) / 2;
-            const leg1 = Math.max(0, from.y - turnAt.y);
-            const leg2 = Math.abs(to.x - turnAt.x);
+            const halfH = ((ct.rows - 1) * ct.gapY) / 2;
+            const pivotBase = resolvePoint(act.pivotAt, basePositions) || to;
+            // Exact Step 7 start X positions (heading = -Math.PI / 2 around State Flag)
+            const flagWorldX = pivotBase.x - halfW;
+            const flagWorldY = pivotBase.y + halfH;
+            const leg1 = Math.max(0, from.y - flagWorldY);
+            const leg2 = Math.abs(flagWorldX - turnAt.x);
             const maxS = leg1 + turnSpan + leg2 + (ct.rows - 1) * rankGap;
-            const leadS = rawP * maxS;
+            const leadS = act.speed
+              ? Math.min(maxS, (t - elapsed - delay) * act.speed)
+              : rawP * maxS;
 
             if (contingentMap[act.unit]) {
               const cadets = [];
               for (let rowIdx = 0; rowIdx < ct.rows; rowIdx++) {
-                // rowIdx 0 = front rank (leads), rowIdx 1 = back rank (follows)
-                const rankTargetX = to.x + (ct.rows - 1) * rankGap / 2 - rowIdx * rankGap;
+                // rowIdx 1 (front row / State Flag) stops at flagWorldX; rowIdx 0 stops 2 grids behind
+                const rankTargetX = flagWorldX - (ct.rows - 1 - rowIdx) * rankGap;
                 const rankMaxS = leg1 + turnSpan + Math.abs(rankTargetX - turnAt.x);
-                const s = Math.min(rankMaxS, leadS - rowIdx * rankGap);
+                const s = Math.min(rankMaxS, leadS - (ct.rows - 1 - rowIdx) * rankGap);
                 if (s < 0) continue;
 
                 for (let colIdx = 0; colIdx < ct.cols; colIdx++) {
-                  // East turn: rightmost column (colIdx = ct.cols - 1) is the innermost pivot
                   const distFromPivot = (dirX === 1 ? (ct.cols - 1 - colIdx) : colIdx) * ct.gapX;
-                  const pt = samplePivotPoint(turnAt.x, from.y, turnAt.y, dirX, distFromPivot, s, turnSpan);
+                  const pt = samplePivotPoint(turnAt.x, from.y, flagWorldY, dirX, distFromPivot, s, turnSpan);
                   cadets.push({ x: pt.x, y: pt.y, isMarker: false });
                 }
               }
               unitCadets[act.unit] = cadets;
             } else {
-              // P2IC centered between the 2nd & 3rd cadet, trailing behind the back rank
+              // P2IC centered between the 2nd & 3rd cadet, trailing behind back rank
               const behindDist = act.behindDist ?? 3;
               const backRankS = leadS - (ct.rows - 1) * rankGap;
-              const maxP2icS = leg1 + turnSpan + Math.abs(to.x - turnAt.x) - behindDist;
+              const maxP2icS = leg1 + turnSpan + Math.abs(flagWorldX - turnAt.x) - (ct.rows - 1) * rankGap - behindDist;
               const s = Math.min(maxP2icS, backRankS - behindDist);
-              const pt = samplePivotPoint(turnAt.x, from.y, turnAt.y, dirX, halfW, Math.max(0, s), turnSpan);
+              const pt = samplePivotPoint(turnAt.x, from.y, flagWorldY, dirX, halfW, Math.max(0, s), turnSpan);
               unitPositions[act.unit] = { x: pt.x, y: pt.y };
             }
           } else if (act.type === "cfpPivot" && to) {
