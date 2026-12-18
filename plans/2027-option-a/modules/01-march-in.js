@@ -68,15 +68,24 @@ export default {
         { unit: "P2IC", type: "march", from: "PC",                           to: "LEFT_TUNNEL", delay: 0, hideOnComplete: true },
       ],
     },
-    {
-      label: "6. GOH 2, CFP + P2IC, and GOH 1 wheel in from FUP 1",
+        {
+      label: "6. GOH 2, CFP + P2IC (2x4 -> 4x2), and GOH 1 wheel in from FUP 1",
       cue: "GOH & CFP Quick March",
       duration: 16,
       actions: [
         { unit: "GOH_2", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "GOH_2", delay: 0,   duration: 10 },
-        { unit: "CFP",   type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "CFP",   delay: 3.6, duration: 8 },
-        { unit: "P2IC",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "P2IC",  delay: 3.8, duration: 8, distFromPivot: 5 },
+        { unit: "CFP",   type: "cfpMarch",   from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: { r: 10, c: 9, sr: 25, sc: 15 }, delay: 3.6, duration: 8 },
+        { unit: "P2IC",  type: "cfpMarch",   from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: { r: 10, c: 9, sr: 25, sc: 15 }, delay: 3.6, duration: 8, behindDist: 5 },
         { unit: "GOH_1", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "GOH_1", delay: 5.5, duration: 9 },
+      ],
+    },
+    {
+      label: "7. CFP + P2IC pivot around State Flag into formed-up position",
+      cue: "CFP Form Up",
+      duration: 4,
+      actions: [
+        { unit: "CFP",  type: "cfpPivot", to: "CFP", delay: 0 },
+        { unit: "P2IC", type: "cfpPivot", to: "CFP", delay: 0, behindDist: 5 },
       ],
     },
   ],
