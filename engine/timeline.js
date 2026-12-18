@@ -81,8 +81,9 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
     }
   }
 
-  // Attach CC marker(s): stay strictly on the outer lane (cornerY + ccOffsetY),
-  // hold/ease cleanly across the corner while the aligned rank pivots, and stay centered.
+  // Attach CC marker(s): march straight up the outer lane, HOLD in place at the
+  // outer pivot corner until the aligned cadet finishes wheeling and draws abreast,
+  // then step off horizontally in exact alignment (zero jump, zero dip).
   const ccOffsetY = ct.markerOffsetY ?? 3;
   const markerColIndices = Array.isArray(ct.markers)
     ? ct.markers
@@ -102,21 +103,16 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
     let mx, my;
 
     if (s <= leg1 - ccOffsetY) {
-      // Leg 1: Straight North on the outer line
+      // Leg 1: Straight North on the outer lane
       mx = ccLineX;
       my = fromY - s;
-    } else if (s <= leg1) {
-      // Approaching the corner: ease to a gentle hold on the exact outer corner spot
-      const p = (s - (leg1 - ccOffsetY)) / Math.max(0.001, ccOffsetY);
+    } else if (s <= leg1 + turnSpan + ccOffsetY) {
+      // Hold completely still at the outer pivot spot until the aligned cadet
+      // finishes wheeling and walks up abreast of the CC
       mx = ccLineX;
-      my = (cornerY + 2 * ccOffsetY) - p * ccOffsetY;
-    } else if (s <= leg1 + turnSpan) {
-      // Pivot phase: CC slows down & glides horizontally to line up under its rank
-      const p = (s - leg1) / Math.max(0.001, turnSpan);
-      mx = ccLineX - dirX * ccOffsetY * p;
       my = ccLineY;
     } else {
-      // Leg 2: Straight East/West directly aligned with its middle rank
+      // Leg 2: Step off horizontally in exact alignment with the cadet
       const sLeg2 = s - leg1 - turnSpan;
       mx = fromX + dirX * sLeg2;
       my = ccLineY;
