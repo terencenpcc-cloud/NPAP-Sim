@@ -348,6 +348,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
         const halfH = ((ct.rows - 1) * ct.gapY) / 2;
         const ccOffsetY = ct.markerOffsetY ?? 3;
         const sAnchor = worldToScreen(anchor.x + 0.5, anchor.y + 0.5);
+        const ccOverrides = frameState?.unitCCPositions?.[ct.id];
 
         ctx.save();
         ctx.globalAlpha = focus && focus !== ct.id ? 0.16 : 1;
@@ -368,19 +369,32 @@ export function createSquareRenderer(canvas, options, plan = null) {
         }
 
         // Contingent commander marker(s) rotate with the contingent
-        ctx.fillStyle = ct.stroke;
-        if (Array.isArray(ct.markers)) {
-          for (const colIdx of ct.markers) {
-            const mx = (-halfW + colIdx * ct.gapX - 0.5) * cam.scale;
+        if (!ccOverrides) {
+          ctx.fillStyle = ct.stroke;
+          if (Array.isArray(ct.markers)) {
+            for (const colIdx of ct.markers) {
+              const mx = (-halfW + colIdx * ct.gapX - 0.5) * cam.scale;
+              const my = (halfH + ccOffsetY - 0.5) * cam.scale;
+              ctx.fillRect(mx, my, cam.scale, cam.scale);
+            }
+          } else if (ct.marker) {
             const my = (halfH + ccOffsetY - 0.5) * cam.scale;
-            ctx.fillRect(mx, my, cam.scale, cam.scale);
+            ctx.fillRect(-0.5 * cam.scale, my, cam.scale, cam.scale);
           }
-        } else if (ct.marker) {
-          const my = (halfH + ccOffsetY - 0.5) * cam.scale;
-          ctx.fillRect(-0.5 * cam.scale, my, cam.scale, cam.scale);
         }
 
         ctx.restore();
+
+        if (ccOverrides) {
+          ctx.save();
+          ctx.globalAlpha = focus && focus !== ct.id ? 0.16 : 1;
+          for (const pos of ccOverrides) {
+            if (!pos) continue;
+            fillSubTile(pos.x, pos.y, ct.stroke, ct.stroke, false);
+          }
+          ctx.restore();
+        }
+
 
         // Keep label upright underneath contingent
         if (cam.scale >= 2.2 || focus === ct.id) {
