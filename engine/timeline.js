@@ -1,7 +1,8 @@
 // engine/timeline.js
-// Playback & state interpolation engine for modular choreography files.
+// Playback & state interpolation engine with startHidden, smooth sub-tile motion,
+// and column-to-line pivot rotation.
 
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=6";
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=8";
 
 export function resolvePoint(ref, basePositions) {
   if (!ref) return null;
@@ -20,7 +21,6 @@ export function resolvePoint(ref, basePositions) {
 }
 
 export function createTimeline({ plan, onFrame }) {
-  // Build lookup of each unit's static/final anchor in sub-tile coordinates
   const basePositions = {};
   if (plan.BAND) {
     basePositions[plan.BAND.id] = gridToSub(plan.BAND.r, plan.BAND.c, plan.BAND.sr, plan.BAND.sc);
@@ -44,33 +44,28 @@ export function createTimeline({ plan, onFrame }) {
     totalDuration = currentModule.steps.reduce((sum, s) => sum + (s.duration || 0), 0);
   }
 
-  function getActiveStep(t) {
-    let elapsed = 0;
-    for (let i = 0; i < currentModule.steps.length; i++) {
-      const step = currentModule.steps[i];
-      const dur = step.duration || 0;
-      if (t <= elapsed + dur || i === currentModule.steps.length - 1) {
-        const localT = Math.max(0, Math.min(dur, t - elapsed));
-        return { step, index: i, localT, startTime: elapsed };
-      }
-      elapsed += dur;
-    }
-    return { step: null, index: -1, localT: 0, startTime: 0 };
+  // Smooth ease-in-out for cleaner transitions
+  function ease(p) {
+    return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
   }
 
   function computeState(t) {
-    // Start every frame from the static base positions
+    const startHidden = Boolean(currentModule.startHidden);
     const unitPositions = {};
+    const unitVisible = {};
+    const unitRotations = {}; // radians: 0 = horizontal line, Math.PI/2 = vertical column
+
     for (const [id, pos] of Object.entries(basePositions)) {
       unitPositions[id] = { ...pos };
+      unitVisible[id] = !startHidden;
+      unitRotations[id] = 0;
     }
 
-    const focusPaths = {}; // unitId -> array of waypoint {x,y} for visual arrow overlay
-    let cue = "Static Ceremonial Formation";
-    let stepLabel = "All contingents in position";
+    const focusPaths = {};
+    let cue = currentModule.steps.length ? "Standby" : "Static Ceremonial Formation";
+    let stepLabel = currentModule.steps.length ? "Ready to play" : "All contingents in position";
     let stepIndex = -1;
 
-    // Apply all completed steps, then interpolate the active step
     let elapsed = 0;
     for (let i = 0; i < currentModule.steps.length; i++) {
       const step = currentModule.steps[i];
@@ -82,6 +77,7 @@ export function createTimeline({ plan, onFrame }) {
         const from = resolvePoint(act.from, basePositions);
         const to = resolvePoint(act.to, basePositions);
         const turnAt = act.turnAt ? resolvePoint(act.turnAt, basePositions) : null;
+        const startRot = act.marchAs === "column" ? Math.PI / 2 : (act.rotation ?? 0);
 
         if (from && to) {
           if (!focusPaths[act.unit]) focusPaths[act.unit] = [];
@@ -89,33 +85,53 @@ export function createTimeline({ plan, onFrame }) {
         }
 
         if (t >= stepEnd) {
-          if (to) unitPositions[act.unit] = { ...to };
+          if (act.hideOnComplete) {
+            unitVisible[act.unit] = false;
+          } else {
+            unitVisible[act.unit] = true;
+            if (to) unitPositions[act.unit] = { ...to };
+            unitRotations[act.unit] = 0;
+          }
         } else if (t >= elapsed) {
           const delay = act.delay || 0;
+          if (t < elapsed + delay) {
+            // Waiting for this unit's turn to step off
+            continue;
+          }
+
+          unitVisible[act.unit] = true;
           const activeDur = Math.max(0.001, dur - delay);
-          const p = Math.max(0, Math.min(1, (t - elapsed - delay) / activeDur));
+          const rawP = Math.max(0, Math.min(1, (t - elapsed - delay) / activeDur));
 
           if (act.type === "march" && from && to) {
+            const p = ease(rawP);
             unitPositions[act.unit] = {
               x: from.x + (to.x - from.x) * p,
               y: from.y + (to.y - from.y) * p,
             };
+            unitRotations[act.unit] = startRot * (1 - p);
           } else if (act.type === "wheelMarch" && from && turnAt && to) {
-            if (p < 0.5) {
-              const p1 = p / 0.5;
+            const split = act.split ?? 0.4; // fraction of time spent marching vertically to the corner
+            if (rawP < split) {
+              const p1 = rawP / split;
               unitPositions[act.unit] = {
                 x: from.x + (turnAt.x - from.x) * p1,
                 y: from.y + (turnAt.y - from.y) * p1,
               };
+              unitRotations[act.unit] = startRot;
             } else {
-              const p2 = (p - 0.5) / 0.5;
+              const p2 = (rawP - split) / (1 - split);
               unitPositions[act.unit] = {
                 x: turnAt.x + (to.x - turnAt.x) * p2,
                 y: turnAt.y + (to.y - turnAt.y) * p2,
               };
+              // Pivot smoothly from column into horizontal line during the first 35% after the corner
+              const pivotP = Math.min(1, p2 / 0.35);
+              unitRotations[act.unit] = startRot * (1 - ease(pivotP));
             }
           } else if (from) {
             unitPositions[act.unit] = { ...from };
+            unitRotations[act.unit] = startRot;
           }
         }
       }
@@ -139,6 +155,8 @@ export function createTimeline({ plan, onFrame }) {
       stepLabel,
       cue,
       unitPositions,
+      unitVisible,
+      unitRotations,
       focusPaths,
     };
   }
