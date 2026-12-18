@@ -1,8 +1,10 @@
 // plans/2027-option-a/modules/01-march-in.js
-// Tightened march-in gaps (~0.5 grid), smooth linear PC handover, and CFP inner-pivot fanning.
+// Constant-speed March In (16 sub-tiles/s) with uniform 6-grid column gaps
+// and seamless CFP handoff from Step 6 into Step 7.
 
 const FUP1_TURN = (r) => ({ r, c: 4,  sr: 29, sc: 29 });
 const FUP2_TURN = (r) => ({ r, c: 14, sr: 29, sc: 1  });
+const SPEED = 16; // sub-tiles per second
 
 export default {
   title: "01 March In",
@@ -25,27 +27,25 @@ export default {
       ],
     },
     {
-      label: "3. SFP & SC march in continuously (~0.5 grid spacing)",
+      label: "3. SFP & SC march in continuously (constant speed, uniform gaps)",
       cue: "SFP & SC Quick March",
-      duration: 18,
+      duration: 25,
       actions: [
-        // FUP 1 -> Row 7
-        { unit: "SFP_2", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(7), to: "SFP_2", delay: 0,   duration: 10 },
-        { unit: "SFP_1", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(7), to: "SFP_1", delay: 1.7, duration: 10 },
-        // FUP 1 -> Row 9
-        { unit: "SC_4",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_4",  delay: 3.4, duration: 10 },
-        { unit: "SC_3",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_3",  delay: 4.9, duration: 10 },
-        { unit: "SC_2",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_2",  delay: 6.4, duration: 10 },
-        { unit: "SC_1",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_1",  delay: 7.9, duration: 10 },
+        // FUP 1 queue: SFP 2 -> SFP 1 -> SC 4 -> SC 3 -> SC 2 -> SC 1
+        { unit: "SFP_2", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(7), to: "SFP_2", speed: SPEED, delay: 0.00 },
+        { unit: "SFP_1", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(7), to: "SFP_1", speed: SPEED, delay: 2.06 },
+        { unit: "SC_4",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_4",  speed: SPEED, delay: 4.31 },
+        { unit: "SC_3",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_3",  speed: SPEED, delay: 6.19 },
+        { unit: "SC_2",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_2",  speed: SPEED, delay: 8.06 },
+        { unit: "SC_1",  type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(9), to: "SC_1",  speed: SPEED, delay: 9.94 },
 
-        // FUP 2 -> Row 7
-        { unit: "SFP_3", type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(7), to: "SFP_3", delay: 0,   duration: 10 },
-        { unit: "SFP_4", type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(7), to: "SFP_4", delay: 1.7, duration: 10 },
-        // FUP 2 -> Row 8
-        { unit: "SC_5",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_5",  delay: 3.4, duration: 10 },
-        { unit: "SC_6",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_6",  delay: 4.9, duration: 10 },
-        { unit: "SC_7",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_7",  delay: 6.4, duration: 10 },
-        { unit: "SC_8",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_8",  delay: 7.9, duration: 10 },
+        // FUP 2 queue: SFP 3 -> SFP 4 -> SC 5 -> SC 6 -> SC 7 -> SC 8
+        { unit: "SFP_3", type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(7), to: "SFP_3", speed: SPEED, delay: 0.00 },
+        { unit: "SFP_4", type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(7), to: "SFP_4", speed: SPEED, delay: 2.06 },
+        { unit: "SC_5",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_5",  speed: SPEED, delay: 4.13 },
+        { unit: "SC_6",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_6",  speed: SPEED, delay: 6.00 },
+        { unit: "SC_7",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_7",  speed: SPEED, delay: 7.88 },
+        { unit: "SC_8",  type: "snakeWheel", from: "FUP_2_ENTRY", turnAt: FUP2_TURN(8), to: "SC_8",  speed: SPEED, delay: 9.75 },
       ],
     },
     {
@@ -68,15 +68,15 @@ export default {
     {
       label: "6. GOH 2, CFP + P2IC, and GOH 1 fan in from FUP 1",
       cue: "GOH & CFP Quick March",
-      duration: 14,
+      duration: 18,
       actions: [
-        { unit: "GOH_2", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "GOH_2", delay: 0,   duration: 10 },
-        { unit: "CFP",   type: "cfpFan",     from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: { r: 10, c: 9, sr: 28, sc: 15 }, delay: 2.5, duration: 8 },
-        { unit: "P2IC",  type: "cfpFan",     from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: { r: 10, c: 9, sr: 28, sc: 15 }, delay: 2.5, duration: 8, behindDist: 3 },
-        { unit: "GOH_1", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "GOH_1", delay: 3.9, duration: 9 },
+        { unit: "GOH_2", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "GOH_2", speed: SPEED, delay: 0.0 },
+        { unit: "CFP",   type: "cfpFan",     from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "CFP",   pivotAt: "CFP", speed: SPEED, delay: 3.0 },
+        { unit: "P2IC",  type: "cfpFan",     from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "P2IC",  pivotAt: "CFP", speed: SPEED, delay: 3.0, behindDist: 3 },
+        { unit: "GOH_1", type: "snakeWheel", from: "FUP_1_ENTRY", turnAt: FUP1_TURN(10), to: "GOH_1", speed: SPEED, delay: 3.7 },
       ],
     },
-       {
+    {
       label: "7. CFP + P2IC pivot around State Flag into formed-up position",
       cue: "CFP Form Up",
       duration: 4,
