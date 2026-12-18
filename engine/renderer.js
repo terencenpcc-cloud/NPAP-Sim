@@ -326,10 +326,21 @@ export function createSquareRenderer(canvas, options, plan = null) {
       ctx.restore();
     }
 
-    // 2. Cadet Contingents (supports smooth motion + column-to-line pivot)
+    // 2. Cadet Contingents (uses exact per-rank fanning coords during snakeWheel)
     if (plan.CONTINGENTS) {
       for (const ct of plan.CONTINGENTS) {
         if (visibleMap && visibleMap[ct.id] === false) continue;
+
+        const customCadets = frameState?.unitCadets?.[ct.id];
+        if (customCadets) {
+          ctx.save();
+          ctx.globalAlpha = focus && focus !== ct.id ? 0.16 : 1;
+          for (const d of customCadets) {
+            fillSubTile(d.x, d.y, d.isMarker ? ct.stroke : ct.color, ct.stroke, false);
+          }
+          ctx.restore();
+          continue;
+        }
 
         const anchor = unitAnchor(ct);
         const angle = rotMap?.[ct.id] ?? 0;
