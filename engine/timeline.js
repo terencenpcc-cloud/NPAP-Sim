@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.19)
+// engine/timeline.js (v2.23)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -389,8 +389,15 @@ function sampleAlignedCCPoint(corners, s, outerOffset, turnSpan) {
 }
 
 function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
-  const rankGap = act.rankGap ?? ct?.gapX ?? 3;
-  const fileGap = act.fileGap ?? ct?.gapY ?? 3;
+  let rankGap = act.rankGap ?? ct?.gapX ?? 3;
+  let fileGap = act.fileGap ?? ct?.gapY ?? 3;
+  if (act.startRankGap !== undefined || act.startFileGap !== undefined) {
+    const gStart = act.gapRampStartS ?? 0;
+    const gEnd = act.gapRampEndS ?? 40;
+    const gp = Math.max(0, Math.min(1, (leadS - gStart) / Math.max(0.001, gEnd - gStart)));
+    if (act.startRankGap !== undefined) rankGap = act.startRankGap + (rankGap - act.startRankGap) * gp;
+    if (act.startFileGap !== undefined) fileGap = act.startFileGap + (fileGap - act.startFileGap) * gp;
+  }
   const baseOffset = getEffectiveLeadOffset(act, leadS);
   const rightPivotOffset = act.rightPivotOffset ?? null;
 
