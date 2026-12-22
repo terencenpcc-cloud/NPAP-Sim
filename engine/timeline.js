@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.11)
+// engine/timeline.js (v2.12)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
