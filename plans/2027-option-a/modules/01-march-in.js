@@ -1,6 +1,6 @@
 // plans/2027-option-a/modules/01-march-in.js
-// Constant-speed March In (16 sub-tiles/s) with uniform 6-grid column gaps
-// and seamless CFP handoff from Step 6 into Step 7.
+// Constant-speed March In (16 sub-tiles/s) with FUP 1 (2-grid SC gap) & FUP 2 (1-grid SC gap),
+// adjusted pivot rows (sr: 28), straight Band march-in, faster P2IC handover, and seamless CFP pivot.
 
 const FUP1_TURN = (r) => ({ r, c: 4,  sr: 28, sc: 29 });
 const FUP2_TURN = (r) => ({ r, c: 14, sr: 28, sc: 1  });
@@ -26,7 +26,7 @@ export default {
         { unit: "P2IC", type: "wheelMarch", from: "LEFT_TUNNEL", turnAt: { r: 11, c: 9, sr: 29, sc: 15 }, to: "PC", delay: 0 },
       ],
     },
-       {
+    {
       label: "3. SFP & SC march in (FUP 1: 2-grid gap, FUP 2: 1-grid gap)",
       cue: "SFP & SC Quick March",
       duration: 28,
@@ -59,7 +59,7 @@ export default {
     {
       label: "5. Handover — PC takes R11C9 first, P2IC exits straight to Left Tunnel",
       cue: "Parade Handover",
-      duration: 5,
+      duration: 3.2,
       actions: [
         { unit: "PC",   type: "march", from: { r: 12, c: 9, sr: 5, sc: 15 }, to: "PC",          delay: 0, duration: 1.8, linear: true },
         { unit: "P2IC", type: "march", from: "PC",                           to: "LEFT_TUNNEL", delay: 0, duration: 2.8, linear: true, hideOnComplete: true },
