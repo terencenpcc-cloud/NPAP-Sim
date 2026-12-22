@@ -1,4 +1,4 @@
-// engine/renderer.js (v2.7)
+// engine/renderer.js (v2.15)
 import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=6";
 
 export function createSquareRenderer(canvas, options, plan = null) {
@@ -205,14 +205,17 @@ export function createSquareRenderer(canvas, options, plan = null) {
       const gap = gapSub * cam.scale;
       let x, y, w, h;
 
+      const extL = (lm.extendLeftSub || 0) * cam.scale;
+      const extR = (lm.extendRightSub || 0) * cam.scale;
+
       if (lm.side === "top") {
         const p1 = worldToScreen((lm.c1 - 1) * stride, 0);
         const p2 = worldToScreen(lm.c2 * stride + 1, 0);
-        x = p1.x; w = p2.x - p1.x; h = depth; y = p1.y - h - gap;
+        x = p1.x - extL; w = (p2.x - p1.x) + extL + extR; h = depth; y = p1.y - h - gap;
       } else if (lm.side === "bottom") {
         const p1 = worldToScreen((lm.c1 - 1) * stride, totalSubRows);
         const p2 = worldToScreen(lm.c2 * stride + 1, totalSubRows);
-        x = p1.x; w = p2.x - p1.x; h = depth; y = p1.y + gap;
+        x = p1.x - extL; w = (p2.x - p1.x) + extL + extR; h = depth; y = p1.y + gap;
       } else if (lm.side === "left") {
         const p1 = worldToScreen(0, (lm.r1 - 1) * stride);
         const p2 = worldToScreen(0, lm.r2 * stride + 1);
