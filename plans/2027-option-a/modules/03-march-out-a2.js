@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out-a2.js (v2.23)
+// plans/2027-option-a/modules/03-march-out-a2.js (v2.24)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -298,24 +298,24 @@ export default {
       ],
     },
     {
-      label: "6. SFP Finish / SC Pass (A-2) — SFP finishes; SC 5-8 steps off 1 big grid behind SC 4",
+      label: "6. SFP Finish / SC Pass (A-2) — SFP finishes; SC 5-8 steps off 3s later behind SC 4",
       cue: "SFP Finish / SC 5-8 Off",
       duration: 18,
       actions: [
         ...makeSFPMarchPastActions(430, 720),
         // SC 1-4 continues 107 -> 395 (18s * 16 = 288 sub-tiles)
         ...makeSCG1Actions(107, 395),
-        // SC 5-8 steps off at 4.8s into Step 6 (9.3 + 11.5 - 16 = 4.8s) -> 211 sub-tiles in remaining 13.2s
-        ...makeSCG2Actions(0, 211, 4.8),
+        // SC 5-8 delayed +3.0s (4.8s -> 7.8s into Step 6) -> ~163 sub-tiles in remaining 10.2s
+        ...makeSCG2Actions(0, 163, 7.8),
       ],
     },
     {
       label: "7. SC March Out (Option A-2) — SC 1-8 finish R12 pass and wheel South at C13 into FUP 2",
       cue: "SC Option A-2 — To FUP 2",
-      duration: 39,
+      duration: 42,
       actions: [
         ...makeSCG1Actions(395, 820),
-        ...makeSCG2Actions(211, 820),
+        ...makeSCG2Actions(163, 820),
       ],
     },
   ],
