@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.7)
+// plans/2027-option-a/modules/03-march-out.js (v2.8)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -67,6 +67,41 @@ const SC_BLUE_UMBRELLAS = {
   SC_4: [[0, 1], [1, 1], [1, 7], [2, 2], [2, 3], [2, 4], [2, 5]],
 };
 
+// Shared March-Past Track (PC, CFP + P2IC, GOH 1, GOH 2)
+// Corners:
+//   1. Start (post-Step 2 line, facing West toward Blk 11)
+//   2. R10 C4 (1st Left Wheel: West -> South; 1 grid west of C4 east dark-grey bar = sc: 28)
+//   3. R12 C4 (2nd Left Wheel: South -> East; 1 grid north of R12 south dark-grey bar = sr: 28)
+//   4. R12 C14 (3rd Wheel: East -> South into FUP 2)
+//   5. FUP 2 exit below R12 C14
+const MP_TURN_SPAN = 2.4;
+const MP_CORNERS = [
+  { r: 10, c: 6,  sr: 29, sc: 27 }, // start anchor (PC/front edge)
+  { r: 10, c: 4,  sr: 29, sc: 28 }, // 1st wheel pivot: R10 C4 (1 grid beside east bar)
+  { r: 12, c: 4,  sr: 28, sc: 28 }, // 2nd wheel pivot: R12 C4 (1 grid north of south bar)
+  { r: 12, c: 14, sr: 28, sc: 15 }, // 3rd wheel pivot: R12 C14
+  { r: 13, c: 14, sr: 28, sc: 15 }, // into FUP 2
+];
+
+// Locked longitudinal offsets behind PC (leadOffset = 0) so relative spacing never compresses/stretches
+const MP_OFFSETS = {
+  PC:    { leadOffset: 0,  outerOffset: 4.5 },
+  CFP:   { leadOffset: 4,  outerOffset: 0,  colsAlong: 2, rowsAcross: 4, rankGap: 3, fileGap: 3 },
+  P2IC:  { leadOffset: 10, outerOffset: 4.5 },
+  GOH_1: { leadOffset: 18, outerOffset: 0,  rankGap: 3, fileGap: 3 },
+  GOH_2: { leadOffset: 58, outerOffset: 0,  rankGap: 3, fileGap: 3 },
+};
+
+function makeMarchPastActions(startS, endS) {
+  return [
+    { unit: "PC",    type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.PC },
+    { unit: "CFP",   type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.CFP },
+    { unit: "P2IC",  type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.P2IC },
+    { unit: "GOH_1", type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.GOH_1 },
+    { unit: "GOH_2", type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.GOH_2 },
+  ];
+}
+
 export default {
   title: "03 March Out",
   startHidden: false,
@@ -131,6 +166,24 @@ export default {
         // PC goes left along R11 to R11C6 (2 grids left of C6/C7 bar), then straight North to sr: 25.5
         { unit: "PC",   type: "multiMarch",    speed: SPEED, path: ["PC", PC_R11_LEFT, PC_FINAL_LEFT] },
       ],
+    },
+    {
+      label: "3. March Past — West to R10 C4, Left Wheel South along C4, Left Wheel East onto R12",
+      cue: "Slow/Quick March",
+      duration: 12,
+      actions: makeMarchPastActions(0, 190),
+    },
+    {
+      label: "4. Saluting Base Pass — East along R12 past Dais (Eyes Right / Eyes Front)",
+      cue: "Eyes Right",
+      duration: 12,
+      actions: makeMarchPastActions(190, 380),
+    },
+    {
+      label: "5. Final Wheel — East to R12 C14, Wheel South into FUP 2",
+      cue: "Eyes Front / FUP 2",
+      duration: 10,
+      actions: makeMarchPastActions(380, 520),
     },
   ],
 };
