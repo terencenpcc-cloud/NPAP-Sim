@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out-a2.js (v2.20)
+// plans/2027-option-a/modules/03-march-out-a2.js (v2.21)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -289,33 +289,36 @@ export default {
       ],
     },
     {
-      label: "5. Final Wheel — GOH wheels South at R12 C13 to FUP 2 Entry; SFP follows onto R12",
-      cue: "Eyes Front / FUP 2",
+      label: "5. Final Wheel / SC Step Off (A-2) — SC 1-4 steps off as SFP 4 reaches R10C4",
+      cue: "Eyes Front / SC 1-4 Off",
       duration: 16,
       actions: [
         ...makeMarchPastActions(380, 620),
         ...makeSFPMarchPastActions(190, 430),
+        // SFP_4 last row hits R10C4 (sr: 29) at ~9.3s into Step 5 -> ~107 sub-tiles in remaining 6.7s
+        ...makeSCG1Actions(0, 107, 9.3),
+        // SC 5-8 follow 5.0s after SC 1-4 (at ~14.3s) -> ~27 sub-tiles in remaining 1.7s
+        ...makeSCG2Actions(0, 27, 14.3),
       ],
     },
     {
-      label: "6. SFP Finish / SC Step Off (A-2) — SC 1-4 steps off as SFP 4 passes R12C7",
-      cue: "SFP Finish / SC 1-4 Off",
+      label: "6. SFP Finish / SC Pass (A-2) — SFP finishes at FUP 2; SC 1-4 & 5-8 continue down C4 onto R12",
+      cue: "SFP Finish / SC Pass",
       duration: 18,
       actions: [
         ...makeSFPMarchPastActions(430, 720),
-        // Triggers 1 big grid earlier (~3.0s) when SFP_4's rear reaches R12C7; covers 240 sub-tiles in 15.0s
-        ...makeSCG1Actions(0, 240, 3.0),
-        // SC 5-8 follow 5.0s after SC 1-4 (at ~8.0s); covers 160 sub-tiles in 10.0s
-        ...makeSCG2Actions(0, 160, 8.0),
+        // 18s * 16 = 288 sub-tiles
+        ...makeSCG1Actions(107, 395),
+        ...makeSCG2Actions(27, 315),
       ],
     },
     {
-      label: "7. SC March Out (Option A-2) — SC 1-4 & 5-8 wheel along R12 to C13 into FUP 2",
+      label: "7. SC March Out (Option A-2) — SC 1-4 & 5-8 finish R12 pass and wheel South at C13 into FUP 2",
       cue: "SC Option A-2 — To FUP 2",
-      duration: 28,
+      duration: 20,
       actions: [
-        ...makeSCG1Actions(240, 620),
-        ...makeSCG2Actions(160, 620),
+        ...makeSCG1Actions(395, 620),
+        ...makeSCG2Actions(315, 620),
       ],
     },
   ],
