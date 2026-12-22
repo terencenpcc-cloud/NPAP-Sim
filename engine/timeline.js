@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.18)
+// engine/timeline.js (v2.19)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -358,24 +358,27 @@ function sampleAlignedCCPoint(corners, s, outerOffset, turnSpan) {
   let cursor = 0;
   for (let i = 0; i < segs.length; i++) {
     const seg = segs[i];
-    if (s <= cursor + seg.len || i === segs.length - 1) {
+    const next = segs[i + 1];
+    const holdMargin = next && outerOffset < 0 ? Math.abs(outerOffset) : 0;
+
+    if (s <= cursor + seg.len - holdMargin || i === segs.length - 1) {
       const localS = Math.min(seg.len, Math.max(0, s - cursor));
       return {
         x: seg.a.x + seg.ux * localS + seg.nx * outerOffset,
         y: seg.a.y + seg.uy * localS + seg.ny * outerOffset,
       };
     }
-    cursor += seg.len;
 
-    const next = segs[i + 1];
-    if (s <= cursor + turnSpan) {
-      // Hold at the incoming end of the CC lane until the aligned cadet finishes wheeling
+    if (s <= cursor + seg.len + turnSpan + holdMargin) {
+      // Hold cleanly at the exact intersection of the incoming and outgoing CC lanes
+      // (mirrors buildSnakeCadets in March In) until the aligned 5th guy finishes wheeling.
       return {
-        x: seg.b.x + seg.nx * outerOffset,
+        x: seg.b.x + next.nx * outerOffset,
         y: seg.b.y + seg.ny * outerOffset,
       };
     }
-    cursor += turnSpan;
+
+    cursor += seg.len + turnSpan;
   }
 
   const last = segs[segs.length - 1];
