@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.8)
+// engine/timeline.js (v2.9)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -184,10 +184,8 @@ function polylineLength(points) {
 
 function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
   // Corners: array of world points [P0, P1, ..., Pn].
-  // For each straight leg i (from P[i] to P[i+1]), the inner track runs directly along the segment
-  // and `outerOffset` shifts perpendicular to the leg using the left-wheel outer normal (-uy, ux).
-  // At each interior corner k, the heading rotates smoothly by 90° over `turnSpan` arc units
-  // while keeping the inner pivot anchored cleanly at P[k].
+  // Supports negative `s` by extrapolating straight backward along leg 0
+  // so trailing units (GOH 1, GOH 2, etc.) NEVER stack at a spawn portal at P0.
   if (!corners || corners.length < 2) return { x: 0, y: 0 };
 
   const segs = [];
@@ -200,17 +198,28 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
     if (len < 1e-6) continue;
     const ux = dx / len;
     const uy = dy / len;
+    // Left-hand normal in screen/grid coords (+X East, +Y South):
+    //   Heading West  (-1,  0) -> ( 0, -1) North
+    //   Heading South ( 0,  1) -> (-1,  0) West
+    //   Heading East  ( 1,  0) -> ( 0,  1) South
     segs.push({ a, b, len, ux, uy, nx: -uy, ny: ux });
   }
   if (!segs.length) return { ...corners[0] };
 
-  const clampedS = Math.max(0, s);
-  let cursor = 0;
+  // Extrapolate backward along leg 0 if s < 0 (no portal stacking!)
+  if (s < 0) {
+    const seg0 = segs[0];
+    return {
+      x: seg0.a.x + seg0.ux * s + seg0.nx * outerOffset,
+      y: seg0.a.y + seg0.uy * s + seg0.ny * outerOffset,
+    };
+  }
 
+  let cursor = 0;
   for (let i = 0; i < segs.length; i++) {
     const seg = segs[i];
-    if (clampedS <= cursor + seg.len || i === segs.length - 1) {
-      const localS = Math.min(seg.len, Math.max(0, clampedS - cursor));
+    if (s <= cursor + seg.len || i === segs.length - 1) {
+      const localS = Math.min(seg.len, Math.max(0, s - cursor));
       return {
         x: seg.a.x + seg.ux * localS + seg.nx * outerOffset,
         y: seg.a.y + seg.uy * localS + seg.ny * outerOffset,
@@ -220,21 +229,42 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
 
     // Smooth corner wheel between seg i and seg i+1
     const next = segs[i + 1];
-    if (clampedS <= cursor + turnSpan) {
-      const p = turnSpan > 0 ? (clampedS - cursor) / turnSpan : 1;
-      const a0 = Math.atan2(seg.ny, seg.nx);
-      const a1 = Math.atan2(next.ny, next.nx);
-      let dA = a1 - a0;
-      while (dA > Math.PI) dA -= Math.PI * 2;
-      while (dA < -Math.PI) dA += Math.PI * 2;
-      const ang = a0 + dA * p;
-      return {
-        x: seg.b.x + Math.cos(ang) * outerOffset,
-        y: seg.b.y + Math.sin(ang) * outerOffset,
-      };
+    if (s <= cursor + turnSpan) {
+      const p = turnSpan > 0 ? (s - cursor) / turnSpan : 1;
+      // Determine turn direction: cross product > 0 is right turn (CW), < 0 is left turn (CCW)
+      const cross = seg.ux * next.uy - seg.uy * next.ux;
+      if (cross > 0.01) {
+        // RIGHT WHEEL (East -> South at R12 C14):
+        // Pivot around the South-East (right-side / inner) edge of the formation!
+        // Normal flips inward across the wheel so the right-most file pivots cleanly on the corner.
+        const a0 = Math.atan2(seg.ny, seg.nx);
+        const a1 = Math.atan2(next.ny, next.nx);
+        let dA = a1 - a0;
+        while (dA > Math.PI) dA -= Math.PI * 2;
+        while (dA < -Math.PI) dA += Math.PI * 2;
+        const ang = a0 + dA * p;
+        return {
+          x: seg.b.x + Math.cos(ang) * outerOffset,
+          y: seg.b.y + Math.sin(ang) * outerOffset,
+        };
+      } else {
+        // LEFT WHEEL (West -> South at R10 C4, South -> East at R12 C4):
+        // Pivot around the inner (left-of-travel) edge.
+        const a0 = Math.atan2(seg.ny, seg.nx);
+        const a1 = Math.atan2(next.ny, next.nx);
+        let dA = a1 - a0;
+        while (dA > Math.PI) dA -= Math.PI * 2;
+        while (dA < -Math.PI) dA += Math.PI * 2;
+        const ang = a0 + dA * p;
+        return {
+          x: seg.b.x + Math.cos(ang) * outerOffset,
+          y: seg.b.y + Math.sin(ang) * outerOffset,
+        };
+      }
     }
     cursor += turnSpan;
   }
+
   const last = segs[segs.length - 1];
   return {
     x: last.b.x + last.nx * outerOffset,
@@ -267,7 +297,7 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
     return { cadets };
   }
 
-  // GOH contingents (3 ranks deep, preserving fixed internal spacing through all wheels)
+  // GOH contingents (3 ranks deep, preserving fixed internal spacing + moving CCs together!)
   if (ct) {
     const cadets = [];
     for (let colIdx = 0; colIdx < ct.cols; colIdx++) {
@@ -278,7 +308,17 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
         cadets.push({ x: pt.x, y: pt.y, isMarker: false });
       }
     }
-    return { cadets };
+
+    // Move GOH CCs (leading + trailing in the middle row) right along with the contingent
+    const ccs = [];
+    if (Array.isArray(ct.markers) && ct.markers.length >= 2) {
+      const midOuter = (act.outerOffset ?? 0) + ((ct.rows - 1) / 2) * fileGap;
+      const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan);
+      const trailCC = sampleMarchPastPoint(corners, leadS - baseOffset - (ct.cols - 1) * rankGap - 3, midOuter, turnSpan);
+      ccs.push(leadCC, trailCC);
+    }
+
+    return { cadets, ccs };
   }
 
   return null;
@@ -401,6 +441,7 @@ export function createTimeline({ plan, onFrame }) {
             if (res?.cadets) {
               unitVisible[act.unit] = true;
               unitCadets[act.unit] = res.cadets;
+              if (res.ccs?.length) unitCCPositions[act.unit] = res.ccs;
             } else if (res?.pos) {
               unitVisible[act.unit] = true;
               unitPositions[act.unit] = res.pos;
@@ -559,6 +600,7 @@ export function createTimeline({ plan, onFrame }) {
             if (res?.cadets) {
               unitVisible[act.unit] = true;
               unitCadets[act.unit] = res.cadets;
+              if (res.ccs?.length) unitCCPositions[act.unit] = res.ccs;
             } else if (res?.pos) {
               unitVisible[act.unit] = true;
               unitPositions[act.unit] = res.pos;
