@@ -1,9 +1,9 @@
-// engine/timeline.js
+// engine/timeline.js (v2.1)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
-// CFP inner-pivot fanning/exit wheel, and dynamic multiMarch CC repositioning.
+// CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
 
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=2.0";
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=12";
 
 export function resolvePoint(ref, basePositions) {
   if (!ref) return null;
@@ -25,7 +25,6 @@ function samplePivotPoint(fromX, fromY, cornerY, dirX, distFromPivot, s, turnSpa
   const leg1 = Math.max(0, fromY - cornerY);
   const effectiveS = Math.max(0, s);
 
-  // Leg 1: Straight North column
   if (effectiveS <= leg1) {
     return {
       x: fromX - dirX * distFromPivot,
@@ -33,7 +32,6 @@ function samplePivotPoint(fromX, fromY, cornerY, dirX, distFromPivot, s, turnSpa
     };
   }
 
-  // Wheel: Inner cadet pivots on the spot while outer cadets sweep 90° in sync
   const sTurn = effectiveS - leg1;
   if (sTurn <= turnSpan) {
     const theta = (sTurn / turnSpan) * (Math.PI / 2);
@@ -43,7 +41,6 @@ function samplePivotPoint(fromX, fromY, cornerY, dirX, distFromPivot, s, turnSpa
     };
   }
 
-  // Leg 2: Straight horizontal march — all cadets in rank share the exact same X
   const sLeg2 = sTurn - turnSpan;
   return {
     x: fromX + dirX * sLeg2,
@@ -58,7 +55,6 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
   const fromY = from.y;
   const halfW = ((ct.cols - 1) * ct.gapX) / 2;
   const rankGap = act.rankGap ?? ct.gapX;
-  // turnSpan < rankGap ensures only 1 rank occupies the pivot corner at a time
   const turnSpan = act.turnSpan ?? Math.min(2.4, rankGap * 0.8);
 
   const leg1 = Math.max(0, fromY - cornerY);
@@ -82,14 +78,11 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
     }
   }
 
-  // Attach CC marker(s): march straight up the outer lane, HOLD in place at the
-  // outer pivot corner until the aligned cadet finishes wheeling and draws abreast,
-  // then step off horizontally in exact alignment (zero jump, zero dip).
   const ccOffsetY = ct.markerOffsetY ?? 3;
   const markerColIndices = Array.isArray(ct.markers)
     ? ct.markers
     : ct.marker
-      ? [(ct.cols - 1) / 2] // exact center for even or odd column counts
+      ? [(ct.cols - 1) / 2]
       : [];
 
   for (const colIdx of markerColIndices) {
@@ -104,16 +97,12 @@ function buildSnakeCadets(ct, anchorBase, from, turnAt, rawP, act) {
     let mx, my;
 
     if (s <= leg1 - ccOffsetY) {
-      // Leg 1: Straight North on the outer lane
       mx = ccLineX;
       my = fromY - s;
     } else if (s <= leg1 + turnSpan + ccOffsetY) {
-      // Hold completely still at the outer pivot spot until the aligned cadet
-      // finishes wheeling and walks up abreast of the CC
       mx = ccLineX;
       my = ccLineY;
     } else {
-      // Leg 2: Step off horizontally in exact alignment with the cadet
       const sLeg2 = s - leg1 - turnSpan;
       mx = fromX + dirX * sLeg2;
       my = ccLineY;
@@ -134,7 +123,7 @@ function rotateLocal(lx, ly, theta) {
 function buildCFPPivotAroundFlag(ct, anchorBase, heading) {
   const halfW = ((ct.cols - 1) * ct.gapX) / 2;
   const halfH = ((ct.rows - 1) * ct.gapY) / 2;
-  // State Flag = front row, viewer's left (col 0, row 1)
+  // Cadet 1 / State Flag = front row, viewer's left (col 0, row 1)
   const px = -halfW;
   const py = halfH;
   const flagWorldX = anchorBase.x + px;
@@ -274,6 +263,37 @@ export function createTimeline({ plan, onFrame }) {
               act.ccIndex,
               basePositions
             );
+          } else if (act.type === "cfpExitWheel" && to) {
+            const refCt = contingentMap["CFP"];
+            const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
+            const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
+            const heading = Math.PI / 2;
+            if (contingentMap[act.unit]) {
+              unitCadets[act.unit] = buildCFPPivotAroundFlag(refCt, to, heading);
+            } else {
+              const px = -halfW;
+              const py = halfH;
+              const behind = act.behindDist ?? 3;
+              const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
+              unitPositions[act.unit] = { x: to.x + px + off.x, y: to.y + py + off.y };
+            }
+          } else if (act.type === "cfpMultiMarch" && Array.isArray(act.path) && act.path.length > 0) {
+            const refCt = contingentMap["CFP"];
+            const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
+            const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
+            const heading = act.heading ?? Math.PI / 2;
+            const last = resolvePoint(act.path[act.path.length - 1], basePositions);
+            if (last) {
+              if (contingentMap[act.unit]) {
+                unitCadets[act.unit] = buildCFPPivotAroundFlag(refCt, last, heading);
+              } else {
+                const px = -halfW;
+                const py = halfH;
+                const behind = act.behindDist ?? 3;
+                const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
+                unitPositions[act.unit] = { x: last.x + px + off.x, y: last.y + py + off.y };
+              }
+            }
           } else if (act.hideOnComplete) {
             unitVisible[act.unit] = false;
           } else {
@@ -293,7 +313,6 @@ export function createTimeline({ plan, onFrame }) {
           if (act.type === "snakeWheel" && from && turnAt && to) {
             const ct = contingentMap[act.unit];
             if (ct) {
-              // Constant speed mode keeps spacing uniform across all contingents
               let p = rawP;
               if (act.speed) {
                 const halfW = ((ct.cols - 1) * ct.gapX) / 2;
@@ -318,8 +337,6 @@ export function createTimeline({ plan, onFrame }) {
               unitPositions[act.unit] = { x: pt.x, y: pt.y };
             }
           } else if (act.type === "cfpFan" && from && turnAt && to) {
-            // Marches North as 2 rows of 4 and fans into 4 rows of 2 facing East,
-            // finishing at the EXACT start coordinates of Step 7's cfpPivot.
             const ct = contingentMap[act.unit] || contingentMap["CFP"];
             const dirX = to.x >= turnAt.x ? 1 : -1;
             const rankGap = act.rankGap ?? ct.gapY ?? 2;
@@ -327,7 +344,6 @@ export function createTimeline({ plan, onFrame }) {
             const halfW = ((ct.cols - 1) * ct.gapX) / 2;
             const halfH = ((ct.rows - 1) * ct.gapY) / 2;
             const pivotBase = resolvePoint(act.pivotAt, basePositions) || to;
-            // Exact Step 7 start X positions (heading = -Math.PI / 2 around State Flag)
             const flagWorldX = pivotBase.x - halfW;
             const flagWorldY = pivotBase.y + halfH;
             const leg1 = Math.max(0, from.y - flagWorldY);
@@ -340,7 +356,6 @@ export function createTimeline({ plan, onFrame }) {
             if (contingentMap[act.unit]) {
               const cadets = [];
               for (let rowIdx = 0; rowIdx < ct.rows; rowIdx++) {
-                // rowIdx 1 (front row / State Flag) stops at flagWorldX; rowIdx 0 stops 2 grids behind
                 const rankTargetX = flagWorldX - (ct.rows - 1 - rowIdx) * rankGap;
                 const rankMaxS = leg1 + turnSpan + Math.abs(rankTargetX - turnAt.x);
                 const s = Math.min(rankMaxS, leadS - (ct.rows - 1 - rowIdx) * rankGap);
@@ -354,7 +369,6 @@ export function createTimeline({ plan, onFrame }) {
               }
               unitCadets[act.unit] = cadets;
             } else {
-              // P2IC centered between the 2nd & 3rd cadet, trailing behind back rank
               const behindDist = act.behindDist ?? 3;
               const backRankS = leadS - (ct.rows - 1) * rankGap;
               const maxP2icS = leg1 + turnSpan + Math.abs(flagWorldX - turnAt.x) - (ct.rows - 1) * rankGap - behindDist;
@@ -380,6 +394,59 @@ export function createTimeline({ plan, onFrame }) {
               const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
               unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
             }
+          } else if (act.type === "cfpExitWheel" && from && to) {
+            // Phase 1 (0 -> split): march straight down to clear GOH line
+            // Phase 2 (split -> 1): pivot 90° clockwise around cadet 1 (front-left)
+            const split = act.split ?? 0.45;
+            const refCt = contingentMap["CFP"];
+            const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
+            const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
+            const px = -halfW;
+            const py = halfH;
+            const behind = act.behindDist ?? 3;
+
+            let anchor = to;
+            let heading = 0;
+
+            if (rawP < split) {
+              const p1 = rawP / split;
+              anchor = {
+                x: from.x + (to.x - from.x) * p1,
+                y: from.y + (to.y - from.y) * p1,
+              };
+            } else {
+              const p2 = ease((rawP - split) / (1 - split));
+              heading = (Math.PI / 2) * p2;
+            }
+
+            if (contingentMap[act.unit]) {
+              unitCadets[act.unit] = buildCFPPivotAroundFlag(refCt, anchor, heading);
+            } else {
+              const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
+              unitPositions[act.unit] = { x: anchor.x + px + off.x, y: anchor.y + py + off.y };
+            }
+          } else if (act.type === "cfpMultiMarch" && Array.isArray(act.path) && act.path.length >= 2) {
+            const refCt = contingentMap["CFP"];
+            const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
+            const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
+            const heading = act.heading ?? Math.PI / 2;
+            const pts = act.path.map((p) => resolvePoint(p, basePositions)).filter(Boolean);
+            if (pts.length >= 2) {
+              const totalLen = polylineLength(pts);
+              const d = act.speed
+                ? Math.min(totalLen, (t - elapsed - delay) * act.speed)
+                : rawP * totalLen;
+              const anchor = samplePolyline(pts, d);
+              if (contingentMap[act.unit]) {
+                unitCadets[act.unit] = buildCFPPivotAroundFlag(refCt, anchor, heading);
+              } else {
+                const px = -halfW;
+                const py = halfH;
+                const behind = act.behindDist ?? 3;
+                const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
+                unitPositions[act.unit] = { x: anchor.x + px + off.x, y: anchor.y + py + off.y };
+              }
+            }
           } else if (act.type === "multiMarch" && Array.isArray(act.path) && act.path.length >= 2) {
             const ct = contingentMap[act.unit];
             const base = basePositions[act.unit];
@@ -398,46 +465,6 @@ export function createTimeline({ plan, onFrame }) {
               } else {
                 unitPositions[act.unit] = pos;
               }
-            }
-          } else if (act.type === "cfpExitWheel" && from && to) {
-            // Phase 1 (0 -> split): march straight down to clear the GOH line
-            // Phase 2 (split -> 1): pivot 90° clockwise to face Blk 11 (West)
-            const split = act.split ?? 0.45;
-            const refCt = contingentMap["CFP"];
-            const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
-            const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
-            const pivotBase = to;
-            const behind = act.behindDist ?? 3;
-
-            let center = pivotBase;
-            let heading = 0; // facing South (Grandstand)
-
-            if (rawP < split) {
-              const p1 = rawP / split;
-              center = {
-                x: from.x + (to.x - from.x) * p1,
-                y: from.y + (to.y - from.y) * p1,
-              };
-            } else {
-              const p2 = ease((rawP - split) / (1 - split));
-              heading = (Math.PI / 2) * p2; // rotate 90° to face West (Blk 11)
-            }
-
-            if (contingentMap[act.unit]) {
-              const cadets = [];
-              for (let row = 0; row < refCt.rows; row++) {
-                for (let col = 0; col < refCt.cols; col++) {
-                  const lx = -halfW + col * refCt.gapX;
-                  const ly = -halfH + row * refCt.gapY;
-                  const off = rotateLocal(lx, ly, heading);
-                  cadets.push({ x: center.x + off.x, y: center.y + off.y, isMarker: false });
-                }
-              }
-              unitCadets[act.unit] = cadets;
-            } else {
-              // P2IC stays behind CFP (rotates to the right/East of CFP)
-              const off = rotateLocal(0, -halfH - behind, heading);
-              unitPositions[act.unit] = { x: center.x + off.x, y: center.y + off.y };
             }
           } else if (act.type === "march" && from && to) {
             const p = act.linear ? rawP : ease(rawP);
