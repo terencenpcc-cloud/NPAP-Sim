@@ -1,6 +1,7 @@
 // engine/timeline.js
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
-// linear constant-speed commander swaps, and CFP inner-pivot fanning.
+// stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
+// CFP inner-pivot fanning/exit wheel, and dynamic multiMarch CC repositioning.
 
 import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=12";
 
@@ -150,6 +151,7 @@ function buildCFPPivotAroundFlag(ct, anchorBase, heading) {
   }
   return cadets;
 }
+
 function samplePolyline(points, dist) {
   let remaining = Math.max(0, dist);
   for (let i = 0; i < points.length - 1; i++) {
@@ -171,6 +173,27 @@ function polylineLength(points) {
     total += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
   }
   return total;
+}
+
+function resolveCCPoint(p, ct, base, ccIndex, basePositions) {
+  if (typeof p === "string" && ct && base) {
+    const halfW = ((ct.cols - 1) * ct.gapX) / 2;
+    const halfH = ((ct.rows - 1) * ct.gapY) / 2;
+    const ccOffsetY = ct.markerOffsetY ?? 3;
+    const startX = Array.isArray(ct.markers)
+      ? base.x - halfW + ct.markers[ccIndex ?? 0] * ct.gapX
+      : base.x;
+    const startY = base.y + halfH + ccOffsetY;
+    const leftX = base.x - halfW;
+    const rightX = base.x + halfW;
+
+    if (p === "ccStart") return { x: startX, y: startY };
+    if (p === "ccLeftRow") return { x: leftX - 6, y: startY };
+    if (p === "ccLeftMid") return { x: leftX - 6, y: base.y };
+    if (p === "ccRightRow") return { x: rightX + 6, y: startY };
+    if (p === "ccRightMid") return { x: rightX + 6, y: base.y };
+  }
+  return resolvePoint(p, basePositions);
 }
 
 export function createTimeline({ plan, onFrame }) {
@@ -210,7 +233,7 @@ export function createTimeline({ plan, onFrame }) {
     const unitVisible = {};
     const unitRotations = {};
     const unitCadets = {};
-    const unitCCPositions = {}; // unitId -> array of { x, y } overrides for CC marker(s)
+    const unitCCPositions = {};
 
     for (const [id, pos] of Object.entries(basePositions)) {
       unitPositions[id] = { ...pos };
@@ -243,9 +266,15 @@ export function createTimeline({ plan, onFrame }) {
         if (t >= stepEnd) {
           if (act.ccIndex !== undefined && Array.isArray(act.path) && act.path.length > 0) {
             if (!unitCCPositions[act.unit]) unitCCPositions[act.unit] = [];
-            unitCCPositions[act.unit][act.ccIndex] = resolvePoint(act.path[act.path.length - 1], basePositions);
+            const last = act.path[act.path.length - 1];
+            unitCCPositions[act.unit][act.ccIndex] = resolveCCPoint(
+              last,
+              contingentMap[act.unit],
+              basePositions[act.unit],
+              act.ccIndex,
+              basePositions
+            );
           } else if (act.hideOnComplete) {
-
             unitVisible[act.unit] = false;
           } else {
             unitVisible[act.unit] = true;
@@ -261,7 +290,7 @@ export function createTimeline({ plan, onFrame }) {
           const activeDur = Math.max(0.001, (act.duration ?? (dur - delay)));
           const rawP = Math.max(0, Math.min(1, (t - elapsed - delay) / activeDur));
 
-                   if (act.type === "snakeWheel" && from && turnAt && to) {
+          if (act.type === "snakeWheel" && from && turnAt && to) {
             const ct = contingentMap[act.unit];
             if (ct) {
               // Constant speed mode keeps spacing uniform across all contingents
@@ -352,7 +381,11 @@ export function createTimeline({ plan, onFrame }) {
               unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
             }
           } else if (act.type === "multiMarch" && Array.isArray(act.path) && act.path.length >= 2) {
-            const pts = act.path.map((p) => resolvePoint(p, basePositions)).filter(Boolean);
+            const ct = contingentMap[act.unit];
+            const base = basePositions[act.unit];
+            const pts = act.path
+              .map((p) => resolveCCPoint(p, ct, base, act.ccIndex, basePositions))
+              .filter(Boolean);
             if (pts.length >= 2) {
               const totalLen = polylineLength(pts);
               const d = act.speed
@@ -365,6 +398,46 @@ export function createTimeline({ plan, onFrame }) {
               } else {
                 unitPositions[act.unit] = pos;
               }
+            }
+          } else if (act.type === "cfpExitWheel" && from && to) {
+            // Phase 1 (0 -> split): march straight down to clear the GOH line
+            // Phase 2 (split -> 1): pivot 90° clockwise to face Blk 11 (West)
+            const split = act.split ?? 0.45;
+            const refCt = contingentMap["CFP"];
+            const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
+            const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
+            const pivotBase = to;
+            const behind = act.behindDist ?? 3;
+
+            let center = pivotBase;
+            let heading = 0; // facing South (Grandstand)
+
+            if (rawP < split) {
+              const p1 = rawP / split;
+              center = {
+                x: from.x + (to.x - from.x) * p1,
+                y: from.y + (to.y - from.y) * p1,
+              };
+            } else {
+              const p2 = ease((rawP - split) / (1 - split));
+              heading = (Math.PI / 2) * p2; // rotate 90° to face West (Blk 11)
+            }
+
+            if (contingentMap[act.unit]) {
+              const cadets = [];
+              for (let row = 0; row < refCt.rows; row++) {
+                for (let col = 0; col < refCt.cols; col++) {
+                  const lx = -halfW + col * refCt.gapX;
+                  const ly = -halfH + row * refCt.gapY;
+                  const off = rotateLocal(lx, ly, heading);
+                  cadets.push({ x: center.x + off.x, y: center.y + off.y, isMarker: false });
+                }
+              }
+              unitCadets[act.unit] = cadets;
+            } else {
+              // P2IC stays behind CFP (rotates to the right/East of CFP)
+              const off = rotateLocal(0, -halfH - behind, heading);
+              unitPositions[act.unit] = { x: center.x + off.x, y: center.y + off.y };
             }
           } else if (act.type === "march" && from && to) {
             const p = act.linear ? rawP : ease(rawP);
@@ -415,8 +488,8 @@ export function createTimeline({ plan, onFrame }) {
       unitVisible,
       unitRotations,
       unitCadets,
-      focusPaths,
       unitCCPositions,
+      focusPaths,
     };
   }
 
