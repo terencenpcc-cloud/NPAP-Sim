@@ -1,5 +1,5 @@
 // engine/renderer.js
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=6";
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=2.0";
 
 export function createSquareRenderer(canvas, options, plan = null) {
   const ctx = canvas.getContext("2d");
