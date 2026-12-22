@@ -1,5 +1,5 @@
-// engine/renderer.js
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=2.0";
+// engine/renderer.js (v2.7)
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=6";
 
 export function createSquareRenderer(canvas, options, plan = null) {
   const ctx = canvas.getContext("2d");
@@ -58,7 +58,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
     };
   }
 
-    function fillSubTile(subX, subY, fill, stroke = null, snap = true) {
+  function fillSubTile(subX, subY, fill, stroke = null, snap = true) {
     const x = snap ? Math.round(subX) : subX;
     const y = snap ? Math.round(subY) : subY;
     const p = worldToScreen(x, y);
@@ -296,7 +296,7 @@ export function createSquareRenderer(canvas, options, plan = null) {
     ctx.restore();
   }
 
-    function drawFormations() {
+  function drawFormations() {
     if (!options.showFormations || !plan) return;
     const focus = options.focusedUnit;
     const visibleMap = frameState?.unitVisible;
@@ -326,17 +326,27 @@ export function createSquareRenderer(canvas, options, plan = null) {
       ctx.restore();
     }
 
-    // 2. Cadet Contingents (uses exact per-rank fanning coords during snakeWheel)
+    // 2. Cadet Contingents (uses exact per-rank fanning coords during snakeWheel / scMorphMarch)
     if (plan.CONTINGENTS) {
       for (const ct of plan.CONTINGENTS) {
         if (visibleMap && visibleMap[ct.id] === false) continue;
 
+        const ccOverrides = frameState?.unitCCPositions?.[ct.id];
         const customCadets = frameState?.unitCadets?.[ct.id];
         if (customCadets) {
           ctx.save();
           ctx.globalAlpha = focus && focus !== ct.id ? 0.16 : 1;
           for (const d of customCadets) {
-            fillSubTile(d.x, d.y, d.isMarker ? ct.stroke : ct.color, ct.stroke, false);
+            const fill = d.isMarker ? ct.stroke : d.isBlue ? "#0000ff" : ct.color;
+            const stroke = d.isBlue ? "#1e3a8a" : ct.stroke;
+            fillSubTile(d.x, d.y, fill, stroke, false);
+          }
+          // Keep overridden CCs visible even while cadets use customCadets (e.g. scMorphMarch)
+          if (ccOverrides) {
+            for (const pos of ccOverrides) {
+              if (!pos) continue;
+              fillSubTile(pos.x, pos.y, ct.stroke, ct.stroke, false);
+            }
           }
           ctx.restore();
           continue;
@@ -348,21 +358,23 @@ export function createSquareRenderer(canvas, options, plan = null) {
         const halfH = ((ct.rows - 1) * ct.gapY) / 2;
         const ccOffsetY = ct.markerOffsetY ?? 3;
         const sAnchor = worldToScreen(anchor.x + 0.5, anchor.y + 0.5);
-        const ccOverrides = frameState?.unitCCPositions?.[ct.id];
 
         ctx.save();
         ctx.globalAlpha = focus && focus !== ct.id ? 0.16 : 1;
         ctx.translate(sAnchor.x, sAnchor.y);
         if (angle !== 0) ctx.rotate(angle);
 
-        ctx.fillStyle = ct.color;
-        ctx.strokeStyle = ct.stroke;
+        const blueList = frameState?.blueCadets?.[ct.id];
+        const blueSet = blueList ? new Set(blueList.map(([r, c]) => `${r},${c}`)) : null;
         ctx.lineWidth = 0.6;
 
         for (let row = 0; row < ct.rows; row++) {
           for (let col = 0; col < ct.cols; col++) {
+            const isBlue = blueSet && blueSet.has(`${row},${col}`);
             const ox = (-halfW + col * ct.gapX - 0.5) * cam.scale;
             const oy = (-halfH + row * ct.gapY - 0.5) * cam.scale;
+            ctx.fillStyle = isBlue ? "#0000ff" : ct.color;
+            ctx.strokeStyle = isBlue ? "#1e3a8a" : ct.stroke;
             ctx.fillRect(ox, oy, cam.scale, cam.scale);
             if (cam.scale >= 2.5) ctx.strokeRect(ox, oy, cam.scale, cam.scale);
           }
@@ -394,7 +406,6 @@ export function createSquareRenderer(canvas, options, plan = null) {
           }
           ctx.restore();
         }
-
 
         // Keep label upright underneath contingent
         if (cam.scale >= 2.2 || focus === ct.id) {

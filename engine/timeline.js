@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.5)
+// engine/timeline.js (v2.7)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -141,9 +141,10 @@ function buildCFPPivotAroundFlag(ct, anchorBase, heading) {
   return cadets;
 }
 
-function buildSCMorphedCadets(ct, anchor, gapX, gapY) {
+function buildSCMorphedCadets(ct, anchor, gapX, gapY, blueCoords = null) {
   const halfW = ((ct.cols - 1) * gapX) / 2;
   const halfH = ((ct.rows - 1) * gapY) / 2;
+  const blueSet = new Set((blueCoords || []).map(([r, c]) => `${r},${c}`));
   const cadets = [];
   for (let row = 0; row < ct.rows; row++) {
     for (let col = 0; col < ct.cols; col++) {
@@ -151,6 +152,7 @@ function buildSCMorphedCadets(ct, anchor, gapX, gapY) {
         x: anchor.x - halfW + col * gapX,
         y: anchor.y - halfH + row * gapY,
         isMarker: false,
+        isBlue: blueSet.has(`${row},${col}`),
       });
     }
   }
@@ -293,9 +295,10 @@ export function createTimeline({ plan, onFrame }) {
             if (ct) {
               const targetGapX = act.targetGapX ?? ct.gapX;
               const targetGapY = act.targetGapY ?? ct.gapY;
+              const blueCoords = currentModule.blueCadets?.[act.unit] || null;
               unitVisible[act.unit] = true;
               unitPositions[act.unit] = { ...to };
-              unitCadets[act.unit] = buildSCMorphedCadets(ct, to, targetGapX, targetGapY);
+              unitCadets[act.unit] = buildSCMorphedCadets(ct, to, targetGapX, targetGapY, blueCoords);
             }
           } else if (act.type === "cfpExitWheel" && to) {
             const refCt = contingentMap["CFP"];
@@ -450,8 +453,9 @@ export function createTimeline({ plan, onFrame }) {
                 x: from.x + (to.x - from.x) * p,
                 y: from.y + (to.y - from.y) * p,
               };
+              const blueCoords = currentModule.blueCadets?.[act.unit] || null;
               unitPositions[act.unit] = curAnchor;
-              unitCadets[act.unit] = buildSCMorphedCadets(ct, curAnchor, curGapX, curGapY);
+              unitCadets[act.unit] = buildSCMorphedCadets(ct, curAnchor, curGapX, curGapY, blueCoords);
             }
           } else if (act.type === "cfpExitWheel" && from && to) {
             // Move cadet 1 (pivot point) straight to target while smoothly wheeling
@@ -567,6 +571,7 @@ export function createTimeline({ plan, onFrame }) {
       unitRotations,
       unitCadets,
       unitCCPositions,
+      blueCadets: currentModule.blueCadets || null,
       focusPaths,
     };
   }
