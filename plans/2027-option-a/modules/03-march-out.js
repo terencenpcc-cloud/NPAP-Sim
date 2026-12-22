@@ -1,21 +1,22 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.1)
+// plans/2027-option-a/modules/03-march-out.js (v2.2)
 // Part 1: March Past CC repositioning using exact dynamic after-march-in start points,
-// 6-grid SFP/GOH flanks, CFP pivoting around cadet 1 (not center),
-// then CFP + P2IC + PC marching West to R11 C6/C7 before heading North to the left of GOH 1.
+// 6-grid SFP/GOH flanks, CFP pivoting around cadet 1 (clear of the vertical bar),
+// then CFP + P2IC moving North at R11C7 and PC moving North at R11C6
+// (2 grids left of the dark-grey vertical bar between C6 and C7).
 
 const SPEED = 16; // consistent with 01-march-in.js
 const R10_CC_Y = { r: 10, sr: 2 }; // 2 grids below horizontal dark-grey bar
 
-// CFP pivot anchor after clearing GOH line (just below R10 horizontal bar)
-const CFP_WHEEL_SPOT = { r: 11, c: 9, sr: 8, sc: 15 };
-// R11 waypoint near Blk 11 (just right of the C5/C6 or C6/C7 vertical bar) before heading North
-const CFP_R11_LEFT   = { r: 11, c: 6, sr: 8, sc: 10 };
-// Final CFP anchor left of GOH 1 near Blk 11
-const CFP_FINAL_LEFT = { r: 10, c: 6, sr: 20, sc: 10 };
+// CFP pivot anchor in R11C9 after clearing GOH line (shifted right so cadet 1 does not overlap the C8/C9 bar)
+const CFP_WHEEL_SPOT = { r: 11, c: 9, sr: 8, sc: 7 };
+// CFP waypoint in R11C7 (1 empty grid right of the vertical bar between C6 and C7) before heading North
+const CFP_R11_LEFT   = { r: 11, c: 7, sr: 8, sc: 7 };
+// Final CFP anchor left of GOH 1, straight North along R11C7
+const CFP_FINAL_LEFT = { r: 10, c: 7, sr: 20, sc: 7 };
 
-// PC waypoints: left along R11 to spot just left of the vertical bar, then straight North
-const PC_R11_LEFT    = { r: 11, c: 5, sr: 29, sc: 26 };
-const PC_FINAL_LEFT  = { r: 10, c: 5, sr: 24, sc: 26 };
+// PC waypoints: West along R11 to R11C6 (2 grids left of the dark-grey bar between C6 & C7), then straight North
+const PC_R11_LEFT    = { r: 11, c: 6, sr: 29, sc: 27 };
+const PC_FINAL_LEFT  = { r: 10, c: 6, sr: 24, sc: 27 };
 
 export default {
   title: "03 March Out",
@@ -60,14 +61,14 @@ export default {
       ],
     },
     {
-      label: "2. Double Beat — CFP + P2IC and PC move West along R11, then North to left of GOH 1",
+      label: "2. Double Beat — CFP + P2IC move North at R11C7; PC moves North at R11C6",
       cue: "Double Beat",
-      duration: 8,
+      duration: 10,
       actions: [
-        // Stay locked in pivoted 4x2 West-facing formation while moving West then straight North
+        // Stay locked in pivoted 4x2 West-facing formation while moving West then straight North at R11C7
         { unit: "CFP",  type: "cfpMultiMarch", speed: SPEED, path: [CFP_WHEEL_SPOT, CFP_R11_LEFT, CFP_FINAL_LEFT] },
         { unit: "P2IC", type: "cfpMultiMarch", speed: SPEED, path: [CFP_WHEEL_SPOT, CFP_R11_LEFT, CFP_FINAL_LEFT], behindDist: 3 },
-        // PC goes left along R11 to his spot left of the vertical bar, then straight North
+        // PC goes left along R11 to R11C6 (2 grids left of C6/C7 bar), then straight North to final spot
         { unit: "PC",   type: "multiMarch",    speed: SPEED, path: ["PC", PC_R11_LEFT, PC_FINAL_LEFT] },
       ],
     },
