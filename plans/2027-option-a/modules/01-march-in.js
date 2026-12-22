@@ -1,15 +1,49 @@
-// plans/2027-option-a/modules/01-march-in.js
-// Constant-speed March In (16 sub-tiles/s) with FUP 1 (2-grid SC gap) & FUP 2 (1-grid SC gap),
-// adjusted pivot rows (sr: 28), straight Band march-in, faster P2IC handover, and seamless CFP pivot.
+// plans/2027-option-a/modules/01-march-in.js (v2.13)
+// Constant-speed March In (16 sub-tiles/s) with Step 0 showing contingents formed up
+// at FUP 1 and FUP 2 in exact entry queue order, plus sr: 28 pivot rows and seamless CFP pivot.
 
 const FUP1_TURN = (r) => ({ r, c: 4,  sr: 28, sc: 29 });
 const FUP2_TURN = (r) => ({ r, c: 14, sr: 28, sc: 1  });
 const SPEED = 16; // sub-tiles per second
 
+// FUP 1 staging positions (West column below R13 C4) — matches entry queue order
+const FUP1_HOLD = {
+  SFP_2: { r: 14, c: 4, sr: 10, sc: 24 },
+  SFP_1: { r: 14, c: 4, sr: 26, sc: 24 },
+  SC_4:  { r: 15, c: 4, sr: 18, sc: 24 },
+  SC_3:  { r: 16, c: 4, sr: 4,  sc: 24 },
+  SC_2:  { r: 16, c: 4, sr: 20, sc: 24 },
+  SC_1:  { r: 17, c: 4, sr: 6,  sc: 24 },
+  GOH_2: { r: 14, c: 3, sr: 12, sc: 20 },
+  CFP:   { r: 15, c: 3, sr: 6,  sc: 20 },
+  GOH_1: { r: 15, c: 3, sr: 24, sc: 20 },
+};
+
+// FUP 2 staging positions (East column below R13 C14) — matches entry queue order
+const FUP2_HOLD = {
+  SFP_3: { r: 14, c: 14, sr: 10, sc: 6 },
+  SFP_4: { r: 14, c: 14, sr: 26, sc: 6 },
+  SC_5:  { r: 15, c: 14, sr: 12, sc: 6 },
+  SC_6:  { r: 15, c: 14, sr: 28, sc: 6 },
+  SC_7:  { r: 16, c: 14, sr: 14, sc: 6 },
+  SC_8:  { r: 16, c: 14, sr: 30, sc: 6 },
+};
+
+const holdActions = [
+  ...Object.entries(FUP1_HOLD).map(([unit, pos]) => ({ unit, type: "march", from: pos, to: pos, delay: 0 })),
+  ...Object.entries(FUP2_HOLD).map(([unit, pos]) => ({ unit, type: "march", from: pos, to: pos, delay: 0 })),
+];
+
 export default {
   title: "01 March In",
   startHidden: true,
   steps: [
+    {
+      label: "0. Standby — Contingents formed up at FUP 1 & FUP 2",
+      cue: "Fall In at FUP",
+      duration: 3,
+      actions: holdActions,
+    },
     {
       label: "1. Band marches in from Blk 11 along R5",
       cue: "Band Quick March",

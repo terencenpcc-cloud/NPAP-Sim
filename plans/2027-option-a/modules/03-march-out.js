@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.12)
+// plans/2027-option-a/modules/03-march-out.js (v2.13)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -8,6 +8,7 @@
 // Total block width: 4 * 16 + 3 * 2 = 70 sub-tiles, centered around C9 (c: 9, sc: 15).
 
 const SPEED = 16; // consistent with 01-march-in.js
+const CC_SPEED_SLOW = 10; // slower pace for SFP & GOH CCs during Drumroll
 const R10_CC_Y = { r: 10, sr: 2 }; // 2 grids below horizontal dark-grey bar
 
 // SC final layout anchors (all centered around C9 sc: 15 -> x = 8*30 + 15 = 255)
@@ -119,6 +120,31 @@ function makeMarchPastActions(startS, endS) {
   ];
 }
 
+// SFP 1-4 March Past track: first wheel at R7 C4, then South down C4 -> R12 C4 -> R12 C14 -> base of FUP 2
+const MP_CORNERS_SFP = [
+  { r: 7,  c: 6,  sr: 29, sc: 27 }, // start anchor (flat Westward along R7)
+  { r: 7,  c: 4,  sr: 29, sc: 29 }, // 1st wheel pivot: R7 C4 (flush to dark-grey bar)
+  { r: 12, c: 4,  sr: 23, sc: 29 }, // 2nd wheel pivot: R12 C4 (same lane as GOH)
+  { r: 12, c: 14, sr: 23, sc: 15 }, // 3rd wheel pivot: R12 C14 (Right Wheel South into FUP 2)
+  { r: 16, c: 14, sr: 20, sc: 15 }, // base of FUP 2
+];
+
+const MP_OFFSETS_SFP = {
+  SFP_1: { leadOffset: 0,   outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+  SFP_2: { leadOffset: 54,  outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+  SFP_3: { leadOffset: 108, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+  SFP_4: { leadOffset: 162, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+};
+
+function makeSFPMarchPastActions(startS, endS) {
+  return [
+    { unit: "SFP_1", type: "marchPastTrack", corners: MP_CORNERS_SFP, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS_SFP.SFP_1 },
+    { unit: "SFP_2", type: "marchPastTrack", corners: MP_CORNERS_SFP, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS_SFP.SFP_2 },
+    { unit: "SFP_3", type: "marchPastTrack", corners: MP_CORNERS_SFP, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS_SFP.SFP_3 },
+    { unit: "SFP_4", type: "marchPastTrack", corners: MP_CORNERS_SFP, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS_SFP.SFP_4 },
+  ];
+}
+
 export default {
   title: "03 March Out",
   startHidden: false,
@@ -130,16 +156,16 @@ export default {
       duration: 8,
       actions: [
         // SFP CCs: march left in own row to 3 grids past leftmost cadet, then North to middle row
-        { unit: "SFP_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
-        { unit: "SFP_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
-        { unit: "SFP_3", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
-        { unit: "SFP_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_1", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_2", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_3", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_4", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
 
         // GOH CCs: march left/right in own row to 3 grids past outer column, then North to middle row
-        { unit: "GOH_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
-        { unit: "GOH_1", type: "multiMarch", ccIndex: 1, speed: SPEED, path: ["ccStart", "ccRightRow", "ccRightMid"] },
-        { unit: "GOH_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
-        { unit: "GOH_2", type: "multiMarch", ccIndex: 1, speed: SPEED, path: ["ccStart", "ccRightRow", "ccRightMid"] },
+        { unit: "GOH_1", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
+        { unit: "GOH_1", type: "multiMarch", ccIndex: 1, speed: CC_SPEED_SLOW, path: ["ccStart", "ccRightRow", "ccRightMid"] },
+        { unit: "GOH_2", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
+        { unit: "GOH_2", type: "multiMarch", ccIndex: 1, speed: CC_SPEED_SLOW, path: ["ccStart", "ccRightRow", "ccRightMid"] },
 
         // SC 1-4 CCs -> straight to R10 line below SC 1-4
         { unit: "SC_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_1] },
@@ -157,8 +183,8 @@ export default {
         { unit: "SC_8", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 12, sr: 2, sc: 5  }, { ...R10_CC_Y, c: 12, sc: 5  }, SC_CC_POS.SC_8] },
 
         // CFP + P2IC wheel 90° CW simultaneously while moving to pivot spot (PC holds until Step 2)
-        { unit: "CFP",  type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 5 },
-        { unit: "P2IC", type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 5, behindDist: 3 },
+        { unit: "CFP",  type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 3.2 },
+        { unit: "P2IC", type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 3.2, behindDist: 3 },
       ],
     },
     {
@@ -201,6 +227,12 @@ export default {
       cue: "Eyes Front / FUP 2",
       duration: 16,
       actions: makeMarchPastActions(380, 620),
+    },
+    {
+      label: "6. SFP March Past — West to R7 C4, South down C4, East on R12, Wheel South to FUP 2",
+      cue: "SFP March Past",
+      duration: 38,
+      actions: makeSFPMarchPastActions(0, 720),
     },
   ],
 };
