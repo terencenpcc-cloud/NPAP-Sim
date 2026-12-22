@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.6)
+// plans/2027-option-a/modules/03-march-out.js (v2.7)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -51,9 +51,26 @@ const CFP_FINAL_LEFT = { r: 10, c: 7, sr: 19.5, sc: 5.5 };
 const PC_R11_LEFT    = { r: 11, c: 6, sr: 29,   sc: 27 };
 const PC_FINAL_LEFT  = { r: 10, c: 6, sr: 25.5, sc: 27 };
 
+// Blue umbrella cadets [row, col] (0-indexed: row 0=top..2=bottom, col 0=left..8=right)
+// They appear blue from the start of March Out and move with their contingents to form "NPCC".
+const SC_BLUE_UMBRELLAS = {
+  // Top row (forms top half of N, P, C, C)
+  SC_5: [[0, 2], [0, 7], [1, 2], [1, 3], [1, 7], [2, 2], [2, 4], [2, 7]],
+  SC_6: [[0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [1, 2], [1, 6], [2, 2], [2, 3], [2, 4], [2, 5], [2, 6]],
+  SC_7: [[0, 2], [0, 3], [0, 4], [0, 5], [1, 1], [1, 7], [2, 1]],
+  SC_8: [[0, 2], [0, 3], [0, 4], [0, 5], [1, 1], [1, 7], [2, 1]],
+
+  // Bottom row (forms bottom half of N, P, C, C)
+  SC_1: [[0, 2], [0, 5], [0, 7], [1, 2], [1, 6], [1, 7], [2, 2], [2, 7]],
+  SC_2: [[0, 2], [1, 2], [2, 2]],
+  SC_3: [[0, 1], [1, 1], [1, 7], [2, 2], [2, 3], [2, 4], [2, 5]],
+  SC_4: [[0, 1], [1, 1], [1, 7], [2, 2], [2, 3], [2, 4], [2, 5]],
+};
+
 export default {
   title: "03 March Out",
   startHidden: false,
+  blueCadets: SC_BLUE_UMBRELLAS,
   steps: [
     {
       label: "1. Drumroll — CCs reposition; CFP wheels while marching down to Blk 11",
