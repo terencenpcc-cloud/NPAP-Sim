@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out-a2.js (v2.22)
+// plans/2027-option-a/modules/03-march-out-a2.js (v2.23)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -145,48 +145,52 @@ function makeSFPMarchPastActions(startS, endS) {
   ];
 }
 
-// === SC MARCH OUT (OPTION A-2 — REPLICATES SFP: 1 BIG GRID SPACING + LEADING MIDDLE-ROW CC) ===
-// All SCs are 9 cols x 3 ranks with morphed spacing (gapX = 2, gapY = 4):
-//   - Depth per contingent: 8 * 2 = 16 sub-tiles
-//   - Middle row outerOffset: (3 - 1) / 2 * 4 = 4
-//   - 1 major grid spacing (30 sub-tiles) between consecutive contingents => 46 sub-tile step (16 + 30)
-//
-// Phase 1 (0 -> SC_RAMP_END = 90):
-//   - Contingents slow down (via startLeadOffset -> leadOffset) to open a full 1-big-grid gap between each.
-//   - CCs speed up Westward AND shift Northward (from -4 / -16 up to middle row +4) until they lead
-//     their contingent by 3 empty grids (leadOffset - 4).
-// Phase 2 (after 90):
-//   - Every SC + CC replicates SFP through all 3 wheels: C4 -> R12 C4 -> R12 C13 -> FUP 2 Entry.
+// === SC MARCH OUT (OPTION A-2 — v2.23 HOME RUN) ===
+// All SCs start at morphed spacing (gapX: 2, gapY: 4) and immediately morph back to
+// 2 empty grids between cadets (gapX: 3, gapY: 3) over the first 40 sub-tiles (~2.5s).
+//   - At gapX: 3 (9 cols), contingent depth = 8 * 3 = 24 sub-tiles.
+//   - 1 major grid spacing (30 sub-tiles) between consecutive contingents => 54 sub-tile step (24 + 30).
+//   - Target middle row outerOffset at gapY: 3 => (3 - 1) / 2 * 3 = 3.
+//   - Target leading CC: 3 empty grids ahead of front column => leadOffset - 4.
+//   - Gap opening finishes by SC_RAMP_END = 170 (after wheeling South at C4, before 2nd wheel at R12).
+//   - 2nd wheel pivot moved 2 grids North: sr: 23 -> sr: 21 (bottom row 1 grid above dark-grey bar).
 const MP_CORNERS_SC_BTM = [
   { r: 9,  c: 8,  sr: 29, sc: 10 }, // SC_1 lead column start (x = 220)
-  { r: 9,  c: 4,  sr: 29, sc: 29 }, // 1st Left Wheel at C4 (flush to dark-grey bar, same as GOH/SFP)
-  { r: 12, c: 4,  sr: 23, sc: 29 }, // 2nd Left Wheel at R12 C4 (same lane as GOH & SFP)
-  { r: 12, c: 13, sr: 23, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
+  { r: 9,  c: 4,  sr: 29, sc: 29 }, // 1st Left Wheel at C4 (flush to dark-grey bar)
+  { r: 12, c: 4,  sr: 21, sc: 29 }, // 2nd Left Wheel at R12 C4 (+2 grids North)
+  { r: 12, c: 13, sr: 21, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
   { r: 13, c: 13, sr: 28, sc: 15 }, // FUP 2 Entry (C13)
 ];
 
 const MP_CORNERS_SC_TOP = [
   { r: 9,  c: 8,  sr: 17, sc: 10 }, // SC_5 lead column start (x = 220, top row bottom rank sr: 17)
   { r: 9,  c: 4,  sr: 17, sc: 29 }, // 1st Left Wheel at C4
-  { r: 12, c: 4,  sr: 23, sc: 29 }, // 2nd Left Wheel at R12 C4 (same lane as GOH & SFP)
-  { r: 12, c: 13, sr: 23, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
+  { r: 12, c: 4,  sr: 21, sc: 29 }, // 2nd Left Wheel at R12 C4 (+2 grids North)
+  { r: 12, c: 13, sr: 21, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
   { r: 13, c: 13, sr: 28, sc: 15 }, // FUP 2 Entry (C13)
 ];
 
-const SC_RAMP_END = 90; // finishes spacing & CC lead alignment BEFORE reaching C4 pivot (~101)
+const SC_RAMP_END = 170; // finishes spacing & CC lead alignment after C4 wheel, before 2nd wheel at R12
+const SC_GAP_MORPH = { startRankGap: 2, rankGap: 3, startFileGap: 4, fileGap: 3, gapRampStartS: 0, gapRampEndS: 40 };
 
 const MP_OFFSETS_SC_G1 = {
-  SC_1: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 7,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -4,  ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_2: { startLeadOffset: 18, leadOffset: 46,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 15, ccTargetLeadOffset: 42,  ccStartOuterOffset: -4,  ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_3: { startLeadOffset: 36, leadOffset: 92,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 23, ccTargetLeadOffset: 88,  ccStartOuterOffset: -4,  ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_4: { startLeadOffset: 54, leadOffset: 138, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 31, ccTargetLeadOffset: 134, ccStartOuterOffset: -4,  ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  // SC_1 slows initially; CC marches purely West until clearing SC_1 (s=35), then angles sharply NW (35->75)
+  SC_1: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 7,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -4, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 75,          ccOuterRampStartS: 35, ccOuterRampEndS: 75,          ...SC_GAP_MORPH },
+  // SC_2 steady pace & CC retained
+  SC_2: { startLeadOffset: 18, leadOffset: 54,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 15, ccTargetLeadOffset: 50,  ccStartOuterOffset: -4, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 30, ccOuterRampEndS: 120,         ...SC_GAP_MORPH },
+  // SC_3 speeds up relative to gap; CC slows & delays North rise so it clears SC_2
+  SC_3: { startLeadOffset: 36, leadOffset: 108, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 23, ccTargetLeadOffset: 104, ccStartOuterOffset: -4, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 50, ccOuterRampEndS: 150,         ...SC_GAP_MORPH },
+  // SC_4 CC marches West very slowly for ~5s (s=0..80) before rising North (80..170) to avoid SC_3
+  SC_4: { startLeadOffset: 54, leadOffset: 162, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 31, ccTargetLeadOffset: 158, ccStartOuterOffset: -4, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 80, ccOuterRampEndS: SC_RAMP_END, ...SC_GAP_MORPH },
 };
 
 const MP_OFFSETS_SC_G2 = {
-  SC_5: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 39, ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_6: { startLeadOffset: 18, leadOffset: 46,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 47, ccTargetLeadOffset: 42,  ccStartOuterOffset: -16, ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_7: { startLeadOffset: 36, leadOffset: 92,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 55, ccTargetLeadOffset: 88,  ccStartOuterOffset: -16, ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_8: { startLeadOffset: 54, leadOffset: 138, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 63, ccTargetLeadOffset: 134, ccStartOuterOffset: -16, ccOuterOffset: 4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  // SC_5, 6, 7 open spacing smoothly; CCs speed up West first and delay North rise (45->155) to clear own contingents
+  SC_5: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 39, ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 110,         ccOuterRampStartS: 45, ccOuterRampEndS: 155,         ...SC_GAP_MORPH },
+  SC_6: { startLeadOffset: 18, leadOffset: 54,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 47, ccTargetLeadOffset: 50,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 120,         ccOuterRampStartS: 50, ccOuterRampEndS: 155,         ...SC_GAP_MORPH },
+  SC_7: { startLeadOffset: 36, leadOffset: 108, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 55, ccTargetLeadOffset: 104, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 130,         ccOuterRampStartS: 55, ccOuterRampEndS: 160,         ...SC_GAP_MORPH },
+  // SC_8 & CC retained
+  SC_8: { startLeadOffset: 54, leadOffset: 162, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 63, ccTargetLeadOffset: 158, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 60, ccOuterRampEndS: SC_RAMP_END, ...SC_GAP_MORPH },
 };
 
 function makeSCG1Actions(startS, endS, delay = 0) {
@@ -308,10 +312,10 @@ export default {
     {
       label: "7. SC March Out (Option A-2) — SC 1-8 finish R12 pass and wheel South at C13 into FUP 2",
       cue: "SC Option A-2 — To FUP 2",
-      duration: 36,
+      duration: 39,
       actions: [
-        ...makeSCG1Actions(395, 780),
-        ...makeSCG2Actions(211, 780),
+        ...makeSCG1Actions(395, 820),
+        ...makeSCG2Actions(211, 820),
       ],
     },
   ],
