@@ -1,37 +1,38 @@
-// plans/2027-option-a/modules/01-march-in.js (v2.13)
-// Constant-speed March In (16 sub-tiles/s) with Step 0 showing contingents formed up
-// at FUP 1 and FUP 2 in exact entry queue order, plus sr: 28 pivot rows and seamless CFP pivot.
+// plans/2027-option-a/modules/01-march-in.js (v2.14)
+// Constant-speed March In (16 sub-tiles/s) with Step 0 showing SFP & SC formed up
+// in their real 3-wide North-facing columns inside FUP 1 (C4-C5) and FUP 2 (C13-C14).
+// GOH 1, GOH 2, and CFP remain hidden behind SC 1 until their entrance in Step 6.
 
 const FUP1_TURN = (r) => ({ r, c: 4,  sr: 28, sc: 29 });
 const FUP2_TURN = (r) => ({ r, c: 14, sr: 28, sc: 1  });
 const SPEED = 16; // sub-tiles per second
 
-// FUP 1 staging positions (West column below R13 C4) — matches entry queue order
+// FUP 1 staging (shifted 1 big grid inwards, right edge at C5/C6)
+// Queue order (front to back): SFP 2 -> SFP 1 -> SC 4 -> SC 3 -> SC 2 -> SC 1
+// GOH 2, CFP, GOH 1 wait out of sight behind SC 1 before Step 6.
 const FUP1_HOLD = {
-  SFP_2: { r: 14, c: 4, sr: 10, sc: 24 },
-  SFP_1: { r: 14, c: 4, sr: 26, sc: 24 },
-  SC_4:  { r: 15, c: 4, sr: 18, sc: 24 },
-  SC_3:  { r: 16, c: 4, sr: 4,  sc: 24 },
-  SC_2:  { r: 16, c: 4, sr: 20, sc: 24 },
-  SC_1:  { r: 17, c: 4, sr: 6,  sc: 24 },
-  GOH_2: { r: 14, c: 3, sr: 12, sc: 20 },
-  CFP:   { r: 15, c: 3, sr: 6,  sc: 20 },
-  GOH_1: { r: 15, c: 3, sr: 24, sc: 20 },
+  SFP_2: { r: 14, c: 5, sr: 14, sc: 15 },
+  SFP_1: { r: 15, c: 5, sr: 16, sc: 15 },
+  SC_4:  { r: 16, c: 5, sr: 16, sc: 15 },
+  SC_3:  { r: 17, c: 5, sr: 14, sc: 15 },
+  SC_2:  { r: 18, c: 5, sr: 12, sc: 15 },
+  SC_1:  { r: 19, c: 5, sr: 10, sc: 15 },
 };
 
-// FUP 2 staging positions (East column below R13 C14) — matches entry queue order
+// FUP 2 staging (shifted 1 big grid inwards, left edge at C12/C13)
+// Queue order (front to back): SFP 3 -> SFP 4 -> SC 5 -> SC 6 -> SC 7 -> SC 8
 const FUP2_HOLD = {
-  SFP_3: { r: 14, c: 14, sr: 10, sc: 6 },
-  SFP_4: { r: 14, c: 14, sr: 26, sc: 6 },
-  SC_5:  { r: 15, c: 14, sr: 12, sc: 6 },
-  SC_6:  { r: 15, c: 14, sr: 28, sc: 6 },
-  SC_7:  { r: 16, c: 14, sr: 14, sc: 6 },
-  SC_8:  { r: 16, c: 14, sr: 30, sc: 6 },
+  SFP_3: { r: 14, c: 13, sr: 14, sc: 15 },
+  SFP_4: { r: 15, c: 13, sr: 16, sc: 15 },
+  SC_5:  { r: 16, c: 13, sr: 16, sc: 15 },
+  SC_6:  { r: 17, c: 13, sr: 14, sc: 15 },
+  SC_7:  { r: 18, c: 13, sr: 12, sc: 15 },
+  SC_8:  { r: 19, c: 13, sr: 10, sc: 15 },
 };
 
 const holdActions = [
-  ...Object.entries(FUP1_HOLD).map(([unit, pos]) => ({ unit, type: "march", from: pos, to: pos, delay: 0 })),
-  ...Object.entries(FUP2_HOLD).map(([unit, pos]) => ({ unit, type: "march", from: pos, to: pos, delay: 0 })),
+  ...Object.entries(FUP1_HOLD).map(([unit, pos]) => ({ unit, type: "fupColumnHold", from: pos, colGap: 2, rowGap: 2.2, delay: 0 })),
+  ...Object.entries(FUP2_HOLD).map(([unit, pos]) => ({ unit, type: "fupColumnHold", from: pos, colGap: 2, rowGap: 2.2, delay: 0 })),
 ];
 
 export default {
@@ -39,7 +40,7 @@ export default {
   startHidden: true,
   steps: [
     {
-      label: "0. Standby — Contingents formed up at FUP 1 & FUP 2",
+      label: "0. Standby — SFP & SC in 3-wide columns at FUP 1 & FUP 2 (GOH hidden behind SC 1)",
       cue: "Fall In at FUP",
       duration: 3,
       actions: holdActions,

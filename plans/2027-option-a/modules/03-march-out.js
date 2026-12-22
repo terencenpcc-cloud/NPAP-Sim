@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.13)
+// plans/2027-option-a/modules/03-march-out.js (v2.14)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -130,10 +130,10 @@ const MP_CORNERS_SFP = [
 ];
 
 const MP_OFFSETS_SFP = {
-  SFP_1: { leadOffset: 0,   outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
-  SFP_2: { leadOffset: 54,  outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
-  SFP_3: { leadOffset: 108, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
-  SFP_4: { leadOffset: 162, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+  SFP_1: { leadOffset: 0,   outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
+  SFP_2: { leadOffset: 54,  outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
+  SFP_3: { leadOffset: 108, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
+  SFP_4: { leadOffset: 162, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
 };
 
 function makeSFPMarchPastActions(startS, endS) {
@@ -217,22 +217,28 @@ export default {
       actions: makeMarchPastActions(0, 190),
     },
     {
-      label: "4. Saluting Base Pass — East along R12 past Dais (Eyes Right / Eyes Front)",
-      cue: "Eyes Right",
+      label: "4. Saluting Base Pass — GOH East past Dais; SFP steps off as GOH 2 clears C5",
+      cue: "Eyes Right / SFP Step Off",
       duration: 12,
-      actions: makeMarchPastActions(190, 380),
+      actions: [
+        ...makeMarchPastActions(190, 380),
+        ...makeSFPMarchPastActions(0, 190),
+      ],
     },
     {
-      label: "5. Final Wheel — East to R12 C14, Wheel South to base of FUP 2",
+      label: "5. Final Wheel — GOH wheels South to FUP 2; SFP follows down C4 onto R12",
       cue: "Eyes Front / FUP 2",
       duration: 16,
-      actions: makeMarchPastActions(380, 620),
+      actions: [
+        ...makeMarchPastActions(380, 620),
+        ...makeSFPMarchPastActions(190, 430),
+      ],
     },
     {
-      label: "6. SFP March Past — West to R7 C4, South down C4, East on R12, Wheel South to FUP 2",
-      cue: "SFP March Past",
-      duration: 38,
-      actions: makeSFPMarchPastActions(0, 720),
+      label: "6. SFP Finish — SFP completes R12 pass and wheels South to base of FUP 2",
+      cue: "SFP March Past Finish",
+      duration: 18,
+      actions: makeSFPMarchPastActions(430, 720),
     },
   ],
 };
