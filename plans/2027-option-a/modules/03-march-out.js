@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.14)
+// plans/2027-option-a/modules/03-march-out.js (v2.15)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -77,23 +77,23 @@ const SC_BLUE_UMBRELLAS = {
 //   5. FUP 2 exit below R12 C14
 const MP_TURN_SPAN = 2.4;
 
-// PC, CFP, and P2IC track — extended all the way to the base of FUP 2 (r: 16, sr: 20)
+// PC, CFP, and P2IC track — final pivot shifted left to C13, ending at FUP 2 Entry
 const MP_CORNERS = [
   { r: 10, c: 6,  sr: 29, sc: 27 }, // start anchor (flat Westward from Step 2)
   { r: 10, c: 4,  sr: 29, sc: 29 }, // 1st wheel pivot: R10 C4 (+1 East, flush to dark-grey bar)
   { r: 12, c: 4,  sr: 20, sc: 29 }, // 2nd wheel pivot: R12 C4 (PC/CFP/P2IC spot on)
-  { r: 12, c: 14, sr: 20, sc: 15 }, // 3rd wheel pivot: R12 C14 (Right Wheel South into FUP 2)
-  { r: 16, c: 14, sr: 20, sc: 15 }, // base of FUP 2 (full clearance for entire convoy)
+  { r: 12, c: 13, sr: 20, sc: 15 }, // 3rd wheel pivot: R12 C13 (Right Wheel South to FUP 2 Entry)
+  { r: 13, c: 13, sr: 28, sc: 15 }, // FUP 2 Entry (C13)
 ];
 
 // GOH 1 & GOH 2 track: 2nd wheel pivot at sr: 23 (flush above dark-grey tile),
-// extended all the way to the base of FUP 2 (r: 16, sr: 20)
+// final pivot shifted left to C13, ending at FUP 2 Entry
 const MP_CORNERS_GOH = [
   { r: 10, c: 6,  sr: 29, sc: 27 },
   { r: 10, c: 4,  sr: 29, sc: 29 },
   { r: 12, c: 4,  sr: 23, sc: 29 }, // flush above dark-grey bar
-  { r: 12, c: 14, sr: 23, sc: 15 }, // matched East lane into 3rd wheel
-  { r: 16, c: 14, sr: 20, sc: 15 }, // base of FUP 2
+  { r: 12, c: 13, sr: 23, sc: 15 }, // matched East lane into C13 3rd wheel
+  { r: 13, c: 13, sr: 28, sc: 15 }, // FUP 2 Entry (C13)
 ];
 
 // Spacing (16 cols * gap 3 = 45 sub-tiles deep per GOH contingent):
@@ -120,13 +120,13 @@ function makeMarchPastActions(startS, endS) {
   ];
 }
 
-// SFP 1-4 March Past track: first wheel at R7 C4, then South down C4 -> R12 C4 -> R12 C14 -> base of FUP 2
+// SFP 1-4 March Past track: first wheel at R7 C4, then South down C4 -> R12 C4 -> R12 C13 -> FUP 2 Entry
 const MP_CORNERS_SFP = [
   { r: 7,  c: 6,  sr: 29, sc: 27 }, // start anchor (flat Westward along R7)
   { r: 7,  c: 4,  sr: 29, sc: 29 }, // 1st wheel pivot: R7 C4 (flush to dark-grey bar)
   { r: 12, c: 4,  sr: 23, sc: 29 }, // 2nd wheel pivot: R12 C4 (same lane as GOH)
-  { r: 12, c: 14, sr: 23, sc: 15 }, // 3rd wheel pivot: R12 C14 (Right Wheel South into FUP 2)
-  { r: 16, c: 14, sr: 20, sc: 15 }, // base of FUP 2
+  { r: 12, c: 13, sr: 23, sc: 15 }, // 3rd wheel pivot: R12 C13 (Right Wheel South to FUP 2 Entry)
+  { r: 13, c: 13, sr: 28, sc: 15 }, // FUP 2 Entry (C13)
 ];
 
 const MP_OFFSETS_SFP = {
@@ -226,7 +226,7 @@ export default {
       ],
     },
     {
-      label: "5. Final Wheel — GOH wheels South to FUP 2; SFP follows down C4 onto R12",
+      label: "5. Final Wheel — GOH wheels South at R12 C13 to FUP 2 Entry; SFP follows onto R12",
       cue: "Eyes Front / FUP 2",
       duration: 16,
       actions: [
@@ -235,7 +235,7 @@ export default {
       ],
     },
     {
-      label: "6. SFP Finish — SFP completes R12 pass and wheels South to base of FUP 2",
+      label: "6. SFP Finish — SFP completes R12 pass and wheels South at R12 C13 to FUP 2 Entry",
       cue: "SFP March Past Finish",
       duration: 18,
       actions: makeSFPMarchPastActions(430, 720),
