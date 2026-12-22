@@ -1,0 +1,119 @@
+// plans/2027-option-a/modules/03-march-out.js (v2.6)
+// Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
+// SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
+//   - 1 empty grid apart horizontally (targetGapX = 2)
+//   - 3 empty grids apart vertically  (targetGapY = 4)
+// So each 9x3 SC spans 16 sub-tiles wide (9 cadets) and 8 sub-tiles tall (3 ranks).
+// Adjacent contingents have 1 empty grid between them (18 sub-tile center-to-center step).
+// Total block width: 4 * 16 + 3 * 2 = 70 sub-tiles, centered around C9 (c: 9, sc: 15).
+
+const SPEED = 16; // consistent with 01-march-in.js
+const R10_CC_Y = { r: 10, sr: 2 }; // 2 grids below horizontal dark-grey bar
+
+// SC final layout anchors (all centered around C9 sc: 15 -> x = 8*30 + 15 = 255)
+// Contingent widths: 9 cols * gapX(2) -> 16 sub-tiles wide, 18 sub-tile center spacing:
+//   Col 1 (SC 1 / SC 5): center = c: 8,  sc: 18
+//   Col 2 (SC 2 / SC 6): center = c: 9,  sc: 6
+//   Col 3 (SC 3 / SC 7): center = c: 9,  sc: 24
+//   Col 4 (SC 4 / SC 8): center = c: 10, sc: 12
+// Bottom row (SC 1-4): bottom cadet sits 1 grid above R9/R10 dark-grey bar (r: 9, sr: 29) -> center sr: 25
+// Top row    (SC 5-8): sits 3 empty grids above bottom row's top cadet (sr: 21 - 4 = 17) -> center sr: 13
+const SC_TARGET = {
+  SC_1: { r: 9, c: 8,  sr: 25, sc: 18 },
+  SC_2: { r: 9, c: 9,  sr: 25, sc: 6  },
+  SC_3: { r: 9, c: 9,  sr: 25, sc: 24 },
+  SC_4: { r: 9, c: 10, sr: 25, sc: 12 },
+  SC_5: { r: 9, c: 8,  sr: 13, sc: 18 },
+  SC_6: { r: 9, c: 9,  sr: 13, sc: 6  },
+  SC_7: { r: 9, c: 9,  sr: 13, sc: 24 },
+  SC_8: { r: 9, c: 10, sr: 13, sc: 12 },
+};
+
+// SC CC target X positions along R10 sr: 2 (evenly spaced across the 4 contingents, 1-8 left to right)
+const SC_CC_POS = {
+  SC_1: { ...R10_CC_Y, c: 8,  sc: 17 }, // +2 inwards (right), keeps 8-grid gap to SC_2
+  SC_2: { ...R10_CC_Y, c: 8,  sc: 25 }, // +2 inwards (right)
+  SC_3: { ...R10_CC_Y, c: 9,  sc: 3  },
+  SC_4: { ...R10_CC_Y, c: 9,  sc: 11 },
+  SC_5: { ...R10_CC_Y, c: 9,  sc: 19 },
+  SC_6: { ...R10_CC_Y, c: 9,  sc: 27 },
+  SC_7: { ...R10_CC_Y, c: 10, sc: 5  }, // -1 inwards (left), keeps 8-grid gap to SC_8
+  SC_8: { ...R10_CC_Y, c: 10, sc: 13 }, // -1 inwards (left)
+};
+
+// CFP math (4x2, gapX=3, gapY=3): halfW = 4.5, halfH = 1.5
+// Rotated 90° CW: vertical midpoint (and P2IC's exact Y) = anchor.sr + 6
+const CFP_WHEEL_SPOT = { r: 11, c: 9, sr: 7.5,  sc: 5.5 };
+const CFP_R11_LEFT   = { r: 11, c: 7, sr: 7.5,  sc: 5.5 };
+const CFP_FINAL_LEFT = { r: 10, c: 7, sr: 19.5, sc: 5.5 };
+
+// PC waypoints: West along R11 to R11C6 (2 grids left of C6/C7 bar), then straight North to sr: 25.5
+const PC_R11_LEFT    = { r: 11, c: 6, sr: 29,   sc: 27 };
+const PC_FINAL_LEFT  = { r: 10, c: 6, sr: 25.5, sc: 27 };
+
+export default {
+  title: "03 March Out",
+  startHidden: false,
+  steps: [
+    {
+      label: "1. Drumroll — CCs reposition; CFP wheels while marching down to Blk 11",
+      cue: "Drumroll",
+      duration: 8,
+      actions: [
+        // SFP CCs: march left in own row to 3 grids past leftmost cadet, then North to middle row
+        { unit: "SFP_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_3", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+
+        // GOH CCs: march left/right in own row to 3 grids past outer column, then North to middle row
+        { unit: "GOH_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
+        { unit: "GOH_1", type: "multiMarch", ccIndex: 1, speed: SPEED, path: ["ccStart", "ccRightRow", "ccRightMid"] },
+        { unit: "GOH_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
+        { unit: "GOH_2", type: "multiMarch", ccIndex: 1, speed: SPEED, path: ["ccStart", "ccRightRow", "ccRightMid"] },
+
+        // SC 1-4 CCs -> straight to R10 line below SC 1-4
+        { unit: "SC_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_1] },
+        { unit: "SC_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_2] },
+        { unit: "SC_3", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_3] },
+        { unit: "SC_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_4] },
+
+        // SC 5 & 6 CCs -> cut down C9 (between SC 2 & 3), turn to R10 line
+        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 9, sr: 2, sc: 15 }, { ...R10_CC_Y, c: 9, sc: 15 }, SC_CC_POS.SC_5] },
+        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 9, sr: 2, sc: 15 }, { ...R10_CC_Y, c: 9, sc: 15 }, SC_CC_POS.SC_6] },
+
+        // SC 7 CC -> cut down between SC 3 & 4, turn to R10 line
+        { unit: "SC_7", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 10, sr: 2, sc: 28 }, { ...R10_CC_Y, c: 10, sc: 28 }, SC_CC_POS.SC_7] },
+        // SC 8 CC -> drop down once crossing into C12, turn to R10 line
+        { unit: "SC_8", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 12, sr: 2, sc: 5  }, { ...R10_CC_Y, c: 12, sc: 5  }, SC_CC_POS.SC_8] },
+
+        // CFP + P2IC wheel 90° CW simultaneously while moving to pivot spot (PC holds until Step 2)
+        { unit: "CFP",  type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 5 },
+        { unit: "P2IC", type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 5, behindDist: 3 },
+      ],
+    },
+    {
+      label: "2. Double Beat — CFP + P2IC, PC, and SCs form up in R9/R10 C8-C10",
+      cue: "Double Beat",
+      duration: 10,
+      actions: [
+        // SC 1-8 move together at uniform speed while morphing spacing (gapX: 2, gapY: 4)
+        { unit: "SC_1", type: "scMorphMarch", from: "SC_1", to: SC_TARGET.SC_1, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+        { unit: "SC_2", type: "scMorphMarch", from: "SC_2", to: SC_TARGET.SC_2, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+        { unit: "SC_3", type: "scMorphMarch", from: "SC_3", to: SC_TARGET.SC_3, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+        { unit: "SC_4", type: "scMorphMarch", from: "SC_4", to: SC_TARGET.SC_4, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+        { unit: "SC_5", type: "scMorphMarch", from: "SC_5", to: SC_TARGET.SC_5, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+        { unit: "SC_6", type: "scMorphMarch", from: "SC_6", to: SC_TARGET.SC_6, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+        { unit: "SC_7", type: "scMorphMarch", from: "SC_7", to: SC_TARGET.SC_7, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+        { unit: "SC_8", type: "scMorphMarch", from: "SC_8", to: SC_TARGET.SC_8, speed: SPEED, targetGapX: 2, targetGapY: 4 },
+
+        // CFP + P2IC locked in pivoted 4x2 West-facing formation -> West then North at R11C7
+        { unit: "CFP",  type: "cfpMultiMarch", speed: SPEED, path: [CFP_WHEEL_SPOT, CFP_R11_LEFT, CFP_FINAL_LEFT] },
+        { unit: "P2IC", type: "cfpMultiMarch", speed: SPEED, path: [CFP_WHEEL_SPOT, CFP_R11_LEFT, CFP_FINAL_LEFT], behindDist: 3 },
+
+        // PC goes left along R11 to R11C6 (2 grids left of C6/C7 bar), then straight North to sr: 25.5
+        { unit: "PC",   type: "multiMarch",    speed: SPEED, path: ["PC", PC_R11_LEFT, PC_FINAL_LEFT] },
+      ],
+    },
+  ],
+};
