@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.8)
+// plans/2027-option-a/modules/03-march-out.js (v2.9)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -76,10 +76,10 @@ const SC_BLUE_UMBRELLAS = {
 //   5. FUP 2 exit below R12 C14
 const MP_TURN_SPAN = 2.4;
 const MP_CORNERS = [
-  { r: 10, c: 6,  sr: 29, sc: 27 }, // start anchor (PC/front edge)
-  { r: 10, c: 4,  sr: 29, sc: 28 }, // 1st wheel pivot: R10 C4 (1 grid beside east bar)
-  { r: 12, c: 4,  sr: 28, sc: 28 }, // 2nd wheel pivot: R12 C4 (1 grid north of south bar)
-  { r: 12, c: 14, sr: 28, sc: 15 }, // 3rd wheel pivot: R12 C14
+  { r: 10, c: 6,  sr: 29, sc: 27 }, // start anchor (flat Westward from Step 2)
+  { r: 10, c: 4,  sr: 29, sc: 29 }, // 1st wheel pivot: R10 C4 (+1 East, flush to dark-grey bar)
+  { r: 12, c: 4,  sr: 20, sc: 29 }, // 2nd wheel pivot: R12 C4 (-8 North, flush 1 grid above R12/R13 bar)
+  { r: 12, c: 14, sr: 20, sc: 15 }, // 3rd wheel pivot: R12 C14 (Right Wheel South into FUP 2)
   { r: 13, c: 14, sr: 28, sc: 15 }, // into FUP 2
 ];
 
