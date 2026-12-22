@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.16)
+// plans/2027-option-a/modules/03-march-out.js (v2.17)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -9,7 +9,7 @@
 
 const SPEED = 16; // consistent with 01-march-in.js
 const CC_SPEED_SLOW = 10; // slower pace for SFP & GOH CCs during Drumroll
-const R10_CC_Y = { r: 10, sr: 2 }; // 2 grids below horizontal dark-grey bar
+const R10_CC_Y = { r: 10, sr: 3 }; // 3 grids below horizontal dark-grey bar (updated CC spacing)
 
 // SC final layout anchors (all centered around C9 sc: 15 -> x = 8*30 + 15 = 255)
 // Contingent widths: 9 cols * gapX(2) -> 16 sub-tiles wide, 18 sub-tile center spacing:
@@ -20,14 +20,14 @@ const R10_CC_Y = { r: 10, sr: 2 }; // 2 grids below horizontal dark-grey bar
 // Bottom row (SC 1-4): bottom cadet sits 1 grid above R9/R10 dark-grey bar (r: 9, sr: 29) -> center sr: 25
 // Top row    (SC 5-8): sits 3 empty grids above bottom row's top cadet (sr: 21 - 4 = 17) -> center sr: 13
 const SC_TARGET = {
-  SC_1: { r: 9, c: 8,  sr: 25, sc: 18 },
-  SC_2: { r: 9, c: 9,  sr: 25, sc: 6  },
-  SC_3: { r: 9, c: 9,  sr: 25, sc: 24 },
-  SC_4: { r: 9, c: 10, sr: 25, sc: 12 },
-  SC_5: { r: 9, c: 8,  sr: 13, sc: 18 },
-  SC_6: { r: 9, c: 9,  sr: 13, sc: 6  },
-  SC_7: { r: 9, c: 9,  sr: 13, sc: 24 },
-  SC_8: { r: 9, c: 10, sr: 13, sc: 12 },
+  SC_1: { r: 9, c: 8,  sr: 26, sc: 18 },
+  SC_2: { r: 9, c: 9,  sr: 26, sc: 6  },
+  SC_3: { r: 9, c: 9,  sr: 26, sc: 24 },
+  SC_4: { r: 9, c: 10, sr: 26, sc: 12 },
+  SC_5: { r: 9, c: 8,  sr: 14, sc: 18 },
+  SC_6: { r: 9, c: 9,  sr: 14, sc: 6  },
+  SC_7: { r: 9, c: 9,  sr: 14, sc: 24 },
+  SC_8: { r: 9, c: 10, sr: 14, sc: 12 },
 };
 
 // SC CC target X positions along R10 sr: 2 (evenly spaced across the 4 contingents, 1-8 left to right)
@@ -130,10 +130,10 @@ const MP_CORNERS_SFP = [
 ];
 
 const MP_OFFSETS_SFP = {
-  SFP_1: { leadOffset: 0,   outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
-  SFP_2: { leadOffset: 54,  outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
-  SFP_3: { leadOffset: 108, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
-  SFP_4: { leadOffset: 162, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true },
+  SFP_1: { leadOffset: 0,   outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true, ccLeadGap: 4 },
+  SFP_2: { leadOffset: 54,  outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true, ccLeadGap: 4 },
+  SFP_3: { leadOffset: 108, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true, ccLeadGap: 4 },
+  SFP_4: { leadOffset: 162, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6, hasLeadingCC: true, ccLeadGap: 4 },
 };
 
 function makeSFPMarchPastActions(startS, endS) {
@@ -176,25 +176,25 @@ const MP_CORNERS_SC_TOP = [
   { r: 13, c: 4, sr: 29, sc: 29 }, // straight South into FUP 1
 ];
 
-const SC_RAMP_END = 100; // track distance over which CCs finish aligning to the 5th guy
+const SC_RAMP_END = 90; // finishes aligning & rising North BEFORE reaching the C4 pivot (~101)
 
 const MP_OFFSETS_SC_G1 = {
-  SC_1: { leadOffset: 0,  ccStartLeadOffset: 7,  ccTargetLeadOffset: 8,  ccOuterOffset: -3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_2: { leadOffset: 18, ccStartLeadOffset: 15, ccTargetLeadOffset: 26, ccOuterOffset: -3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_3: { leadOffset: 36, ccStartLeadOffset: 23, ccTargetLeadOffset: 44, ccOuterOffset: -3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_4: { leadOffset: 54, ccStartLeadOffset: 31, ccTargetLeadOffset: 62, ccOuterOffset: -3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_1: { leadOffset: 0,  ccStartLeadOffset: 7,  ccTargetLeadOffset: 8,  ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_2: { leadOffset: 18, ccStartLeadOffset: 15, ccTargetLeadOffset: 26, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_3: { leadOffset: 36, ccStartLeadOffset: 23, ccTargetLeadOffset: 44, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_4: { leadOffset: 54, ccStartLeadOffset: 31, ccTargetLeadOffset: 62, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
 };
 
 const MP_OFFSETS_SC_G2 = {
-  SC_5: { leadOffset: 0,  ccStartLeadOffset: 39, ccTargetLeadOffset: 8,  ccOuterOffset: -15, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_6: { leadOffset: 18, ccStartLeadOffset: 47, ccTargetLeadOffset: 26, ccOuterOffset: -15, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_7: { leadOffset: 36, ccStartLeadOffset: 55, ccTargetLeadOffset: 44, ccOuterOffset: -15, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_8: { leadOffset: 54, ccStartLeadOffset: 63, ccTargetLeadOffset: 62, ccOuterOffset: -15, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_5: { leadOffset: 0,  ccStartLeadOffset: 39, ccTargetLeadOffset: 8,  ccStartOuterOffset: -16, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_6: { leadOffset: 18, ccStartLeadOffset: 47, ccTargetLeadOffset: 26, ccStartOuterOffset: -16, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_7: { leadOffset: 36, ccStartLeadOffset: 55, ccTargetLeadOffset: 44, ccStartOuterOffset: -16, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_8: { leadOffset: 54, ccStartLeadOffset: 63, ccTargetLeadOffset: 62, ccStartOuterOffset: -16, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
 };
 
-function makeSCG1Actions(startS, endS) {
+function makeSCG1Actions(startS, endS, delay = 0) {
   return Object.entries(MP_OFFSETS_SC_G1).map(([unit, cfg]) => ({
-    unit, type: "marchPastTrack", corners: MP_CORNERS_SC_BTM, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...cfg,
+    unit, type: "marchPastTrack", corners: MP_CORNERS_SC_BTM, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, delay, ...cfg,
   }));
 }
 
@@ -294,21 +294,24 @@ export default {
       ],
     },
     {
-      label: "6. SFP Finish — SFP completes R12 pass and wheels South at R12 C13 to FUP 2 Entry",
-      cue: "SFP March Past Finish",
+      label: "6. SFP Finish / SC Step Off — SC 1-4 steps off as SFP 4 passes R12C8",
+      cue: "SFP Finish / SC 1-4 Off",
       duration: 18,
-      actions: makeSFPMarchPastActions(430, 720),
+      actions: [
+        ...makeSFPMarchPastActions(430, 720),
+        // Triggers at ~4.9s when SFP_4's rear reaches middle of R12C8; covers ~210 sub-tiles in remaining 13.1s
+        ...makeSCG1Actions(0, 210, 4.9),
+        // SC 5-8 follow 5.0s after SC 1-4 (at ~9.9s); covers ~130 sub-tiles in remaining 8.1s
+        ...makeSCG2Actions(0, 130, 9.9),
+      ],
     },
     {
-      label: "7. SC March Out (Option 1) — SC 1-4 & 5-8 wheel West→South at C4 into FUP 1",
+      label: "7. SC March Out (Option 1) — SC 1-4 & 5-8 finish wheeling at C4 into FUP 1",
       cue: "SC Option 1 — To FUP 1",
-      duration: 24,
+      duration: 14,
       actions: [
-        // SC 1-4 step off immediately; CCs slow down at varying rates to align with the 5th guy
-        ...makeSCG1Actions(0, 320),
-        // SC 5-8 wait ~5.0s until SC 4's rightmost column reaches C7 (~1 big grid spacing);
-        // CCs speed up at varying rates to align with the 5th guy
-        ...makeSCG2Actions(0, 320, 5.0),
+        ...makeSCG1Actions(210, 360),
+        ...makeSCG2Actions(130, 360),
       ],
     },
   ],
