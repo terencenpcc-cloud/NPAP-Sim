@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.1)
+// engine/timeline.js (v2.3)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -177,10 +177,10 @@ function resolveCCPoint(p, ct, base, ccIndex, basePositions) {
     const rightX = base.x + halfW;
 
     if (p === "ccStart") return { x: startX, y: startY };
-    if (p === "ccLeftRow") return { x: leftX - 6, y: startY };
-    if (p === "ccLeftMid") return { x: leftX - 6, y: base.y };
-    if (p === "ccRightRow") return { x: rightX + 6, y: startY };
-    if (p === "ccRightMid") return { x: rightX + 6, y: base.y };
+    if (p === "ccLeftRow") return { x: leftX - 3, y: startY };
+    if (p === "ccLeftMid") return { x: leftX - 3, y: base.y };
+    if (p === "ccRightRow") return { x: rightX + 3, y: startY };
+    if (p === "ccRightMid") return { x: rightX + 3, y: base.y };
   }
   return resolvePoint(p, basePositions);
 }
