@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.5)
+// plans/2027-option-a/modules/03-march-out.js (v2.6)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -31,14 +31,14 @@ const SC_TARGET = {
 
 // SC CC target X positions along R10 sr: 2 (evenly spaced across the 4 contingents, 1-8 left to right)
 const SC_CC_POS = {
-  SC_1: { ...R10_CC_Y, c: 8,  sc: 15 },
-  SC_2: { ...R10_CC_Y, c: 8,  sc: 23 },
+  SC_1: { ...R10_CC_Y, c: 8,  sc: 17 }, // +2 inwards (right), keeps 8-grid gap to SC_2
+  SC_2: { ...R10_CC_Y, c: 8,  sc: 25 }, // +2 inwards (right)
   SC_3: { ...R10_CC_Y, c: 9,  sc: 3  },
   SC_4: { ...R10_CC_Y, c: 9,  sc: 11 },
   SC_5: { ...R10_CC_Y, c: 9,  sc: 19 },
   SC_6: { ...R10_CC_Y, c: 9,  sc: 27 },
-  SC_7: { ...R10_CC_Y, c: 10, sc: 6  },
-  SC_8: { ...R10_CC_Y, c: 10, sc: 14 },
+  SC_7: { ...R10_CC_Y, c: 10, sc: 5  }, // -1 inwards (left), keeps 8-grid gap to SC_8
+  SC_8: { ...R10_CC_Y, c: 10, sc: 13 }, // -1 inwards (left)
 };
 
 // CFP math (4x2, gapX=3, gapY=3): halfW = 4.5, halfH = 1.5
