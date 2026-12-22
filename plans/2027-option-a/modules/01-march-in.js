@@ -1,10 +1,10 @@
-// plans/2027-option-a/modules/01-march-in.js (v2.15)
+// plans/2027-option-a/modules/01-march-in.js (v2.19)
 // Constant-speed March In (16 sub-tiles/s) with FUP 1 (2-grid SC gap) & FUP 2 (1-grid SC gap),
-// adjusted pivot rows (sr: 28), straight Band march-in, faster P2IC handover, and seamless CFP pivot.
+// pivot rows aligned to sr: 29 (1st grid above bar), straight Band march-in, faster P2IC handover, and seamless CFP pivot.
 // FUP pre-staging removed so the canvas stays clean before Step 1.
 
-const FUP1_TURN = (r) => ({ r, c: 4,  sr: 28, sc: 29 });
-const FUP2_TURN = (r) => ({ r, c: 14, sr: 28, sc: 1  });
+const FUP1_TURN = (r) => ({ r, c: 4,  sr: 29, sc: 29 });
+const FUP2_TURN = (r) => ({ r, c: 14, sr: 29, sc: 1  });
 const SPEED = 16; // sub-tiles per second
 
 export default {
