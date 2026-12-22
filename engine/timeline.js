@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.9)
+// engine/timeline.js (v2.10)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -182,10 +182,20 @@ function polylineLength(points) {
   return total;
 }
 
-function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
+function sampleMarchPastPoint(corners, s, outerOffset, turnSpan, rightPivotOffset = null) {
   // Corners: array of world points [P0, P1, ..., Pn].
   // Supports negative `s` by extrapolating straight backward along leg 0
   // so trailing units (GOH 1, GOH 2, etc.) NEVER stack at a spawn portal at P0.
+  //
+  // Left-hand normal in screen/grid coords (+X East, +Y South):
+  //   Heading West  (-1,  0) -> ( 0, -1) North
+  //   Heading South ( 0,  1) -> (-1,  0) West
+  //   Heading East  ( 1,  0) -> ( 0,  1) South
+  //
+  // For RIGHT WHEEL (East -> South, cross > 0):
+  //   If `rightPivotOffset` is provided, the inner pivot sits on the right-of-travel
+  //   (South / grandstand-side) edge at `seg.b + normal * rightPivotOffset`, and
+  //   every other file fans clockwise around that inner pivot guy!
   if (!corners || corners.length < 2) return { x: 0, y: 0 };
 
   const segs = [];
@@ -198,15 +208,10 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
     if (len < 1e-6) continue;
     const ux = dx / len;
     const uy = dy / len;
-    // Left-hand normal in screen/grid coords (+X East, +Y South):
-    //   Heading West  (-1,  0) -> ( 0, -1) North
-    //   Heading South ( 0,  1) -> (-1,  0) West
-    //   Heading East  ( 1,  0) -> ( 0,  1) South
     segs.push({ a, b, len, ux, uy, nx: -uy, ny: ux });
   }
   if (!segs.length) return { ...corners[0] };
 
-  // Extrapolate backward along leg 0 if s < 0 (no portal stacking!)
   if (s < 0) {
     const seg0 = segs[0];
     return {
@@ -227,16 +232,15 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
     }
     cursor += seg.len;
 
-    // Smooth corner wheel between seg i and seg i+1
     const next = segs[i + 1];
     if (s <= cursor + turnSpan) {
       const p = turnSpan > 0 ? (s - cursor) / turnSpan : 1;
-      // Determine turn direction: cross product > 0 is right turn (CW), < 0 is left turn (CCW)
       const cross = seg.ux * next.uy - seg.uy * next.ux;
-      if (cross > 0.01) {
-        // RIGHT WHEEL (East -> South at R12 C14):
-        // Pivot around the South-East (right-side / inner) edge of the formation!
-        // Normal flips inward across the wheel so the right-most file pivots cleanly on the corner.
+      if (cross > 0.01 && rightPivotOffset !== null) {
+        // RIGHT WHEEL (East -> South): pivot around South-East inner corner guy
+        const pivotX = seg.b.x + seg.nx * rightPivotOffset;
+        const pivotY = seg.b.y + seg.ny * rightPivotOffset;
+        const rel = outerOffset - rightPivotOffset; // 0 for pivot guy, negative for outer files
         const a0 = Math.atan2(seg.ny, seg.nx);
         const a1 = Math.atan2(next.ny, next.nx);
         let dA = a1 - a0;
@@ -244,23 +248,22 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
         while (dA < -Math.PI) dA += Math.PI * 2;
         const ang = a0 + dA * p;
         return {
-          x: seg.b.x + Math.cos(ang) * outerOffset,
-          y: seg.b.y + Math.sin(ang) * outerOffset,
-        };
-      } else {
-        // LEFT WHEEL (West -> South at R10 C4, South -> East at R12 C4):
-        // Pivot around the inner (left-of-travel) edge.
-        const a0 = Math.atan2(seg.ny, seg.nx);
-        const a1 = Math.atan2(next.ny, next.nx);
-        let dA = a1 - a0;
-        while (dA > Math.PI) dA -= Math.PI * 2;
-        while (dA < -Math.PI) dA += Math.PI * 2;
-        const ang = a0 + dA * p;
-        return {
-          x: seg.b.x + Math.cos(ang) * outerOffset,
-          y: seg.b.y + Math.sin(ang) * outerOffset,
+          x: pivotX + Math.cos(ang) * rel,
+          y: pivotY + Math.sin(ang) * rel,
         };
       }
+
+      // LEFT WHEEL (West -> South, South -> East): pivot around inner (left-of-travel) edge
+      const a0 = Math.atan2(seg.ny, seg.nx);
+      const a1 = Math.atan2(next.ny, next.nx);
+      let dA = a1 - a0;
+      while (dA > Math.PI) dA -= Math.PI * 2;
+      while (dA < -Math.PI) dA += Math.PI * 2;
+      const ang = a0 + dA * p;
+      return {
+        x: seg.b.x + Math.cos(ang) * outerOffset,
+        y: seg.b.y + Math.sin(ang) * outerOffset,
+      };
     }
     cursor += turnSpan;
   }
@@ -272,13 +275,24 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
   };
 }
 
+function getEffectiveLeadOffset(act, leadS) {
+  let off = act.leadOffset ?? 0;
+  if (act.startLeadOffset !== undefined && act.rampEndS !== undefined) {
+    const startS = act.rampStartS ?? 0;
+    const rp = Math.max(0, Math.min(1, (leadS - startS) / Math.max(0.001, act.rampEndS - startS)));
+    off = act.startLeadOffset + (off - act.startLeadOffset) * rp;
+  }
+  return off;
+}
+
 function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
   const rankGap = act.rankGap ?? ct?.gapX ?? 3;
   const fileGap = act.fileGap ?? ct?.gapY ?? 3;
-  const baseOffset = act.leadOffset ?? 0;
+  const baseOffset = getEffectiveLeadOffset(act, leadS);
+  const rightPivotOffset = act.rightPivotOffset ?? null;
 
   if (act.unit === "PC" || act.unit === "P2IC") {
-    const pt = sampleMarchPastPoint(corners, leadS - baseOffset, act.outerOffset ?? 0, turnSpan);
+    const pt = sampleMarchPastPoint(corners, leadS - baseOffset, act.outerOffset ?? 0, turnSpan, rightPivotOffset);
     return { pos: pt };
   }
 
@@ -287,10 +301,11 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
     const cadets = [];
     const colsAlong = act.colsAlong ?? 2;
     const rowsAcross = act.rowsAcross ?? 4;
+    const cfpPivot = rightPivotOffset ?? ((act.outerOffset ?? 0) + (rowsAcross - 1) * fileGap);
     for (let c = 0; c < colsAlong; c++) {
       const s = leadS - baseOffset - c * rankGap;
       for (let r = 0; r < rowsAcross; r++) {
-        const pt = sampleMarchPastPoint(corners, s, (act.outerOffset ?? 0) + r * fileGap, turnSpan);
+        const pt = sampleMarchPastPoint(corners, s, (act.outerOffset ?? 0) + r * fileGap, turnSpan, cfpPivot);
         cadets.push({ x: pt.x, y: pt.y, isMarker: false });
       }
     }
@@ -300,11 +315,12 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
   // GOH contingents (3 ranks deep, preserving fixed internal spacing + moving CCs together!)
   if (ct) {
     const cadets = [];
+    const gohPivot = rightPivotOffset ?? ((act.outerOffset ?? 0) + (ct.rows - 1) * fileGap);
     for (let colIdx = 0; colIdx < ct.cols; colIdx++) {
       const s = leadS - baseOffset - colIdx * rankGap;
       for (let rowIdx = 0; rowIdx < ct.rows; rowIdx++) {
         const outerOff = (act.outerOffset ?? 0) + (ct.rows - 1 - rowIdx) * fileGap;
-        const pt = sampleMarchPastPoint(corners, s, outerOff, turnSpan);
+        const pt = sampleMarchPastPoint(corners, s, outerOff, turnSpan, gohPivot);
         cadets.push({ x: pt.x, y: pt.y, isMarker: false });
       }
     }
@@ -313,8 +329,8 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
     const ccs = [];
     if (Array.isArray(ct.markers) && ct.markers.length >= 2) {
       const midOuter = (act.outerOffset ?? 0) + ((ct.rows - 1) / 2) * fileGap;
-      const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan);
-      const trailCC = sampleMarchPastPoint(corners, leadS - baseOffset - (ct.cols - 1) * rankGap - 3, midOuter, turnSpan);
+      const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan, gohPivot);
+      const trailCC = sampleMarchPastPoint(corners, leadS - baseOffset - (ct.cols - 1) * rankGap - 3, midOuter, turnSpan, gohPivot);
       ccs.push(leadCC, trailCC);
     }
 
