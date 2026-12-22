@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.11)
+// plans/2027-option-a/modules/03-march-out.js (v2.12)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -76,42 +76,37 @@ const SC_BLUE_UMBRELLAS = {
 //   5. FUP 2 exit below R12 C14
 const MP_TURN_SPAN = 2.4;
 
-// PC, CFP, and P2IC track (2nd wheel pivot at R12 C4 sr: 20 is spot on)
+// PC, CFP, and P2IC track — extended all the way to the base of FUP 2 (r: 16, sr: 20)
 const MP_CORNERS = [
   { r: 10, c: 6,  sr: 29, sc: 27 }, // start anchor (flat Westward from Step 2)
   { r: 10, c: 4,  sr: 29, sc: 29 }, // 1st wheel pivot: R10 C4 (+1 East, flush to dark-grey bar)
   { r: 12, c: 4,  sr: 20, sc: 29 }, // 2nd wheel pivot: R12 C4 (PC/CFP/P2IC spot on)
   { r: 12, c: 14, sr: 20, sc: 15 }, // 3rd wheel pivot: R12 C14 (Right Wheel South into FUP 2)
-  { r: 13, c: 14, sr: 28, sc: 15 }, // into FUP 2
+  { r: 16, c: 14, sr: 20, sc: 15 }, // base of FUP 2 (full clearance for entire convoy)
 ];
 
-// GOH 1 & GOH 2 track: 2nd wheel pivot moved 2 grids South (sr: 22)
-// so the 1st row nearest the grandstand sits flush above the dark-grey tile
+// GOH 1 & GOH 2 track: 2nd wheel pivot at sr: 23 (flush above dark-grey tile),
+// extended all the way to the base of FUP 2 (r: 16, sr: 20)
 const MP_CORNERS_GOH = [
   { r: 10, c: 6,  sr: 29, sc: 27 },
   { r: 10, c: 4,  sr: 29, sc: 29 },
-  { r: 12, c: 4,  sr: 23, sc: 29 }, // +3 grids South for GOH 1 & 2 (flush above dark-grey bar)
+  { r: 12, c: 4,  sr: 23, sc: 29 }, // flush above dark-grey bar
   { r: 12, c: 14, sr: 23, sc: 15 }, // matched East lane into 3rd wheel
-  { r: 13, c: 14, sr: 28, sc: 15 },
+  { r: 16, c: 14, sr: 20, sc: 15 }, // base of FUP 2
 ];
 
-// Spacing:
-//   - PC, CFP, P2IC stay locked together (PC middle path: outerOffset = 4.5, P2IC middle path: outerOffset = 4.5).
-//   - GOH 1 starts at startLeadOffset: 18 and slows down until leadS = rampEndS (110)
-//     to open a full 1 major grid (30 sub-tiles) behind P2IC (leadOffset: 10 -> 40).
-//   - GOH 2 starts at startLeadOffset: 58 and slows down until leadS = rampEndS (140)
-//     to open a full 1 major grid (30 sub-tiles) behind GOH 1's rear (40 + 33 = 73 -> 103).
-//   - After rampEndS, both GOH 1 & 2 match PC's exact speed for the rest of the March Past.
-//   - On the 3rd wheel (East -> South), `rightPivotOffset: 9` pivots on the 1st row, right column guy.
-// GOH 1 and GOH 2 maintain a locked 1 major grid (30 sub-tiles) gap from each other at all times.
-// Both slow down together over the exact same ramp (0 -> 110, +22 sub-tiles) so GOH 1 opens
-// 1 major grid behind P2IC while GOH 2 matches GOH 1's exact speed and spacing throughout.
+// Spacing (16 cols * gap 3 = 45 sub-tiles deep per GOH contingent):
+//   - PC (0), CFP (4), P2IC (10) stay locked together on the middle path.
+//   - GOH_1 starts at 18 and ramps smoothly to 40 (30 sub-tiles behind P2IC at 10).
+//   - GOH_2 starts at 92 (matches its post-Step-2 position so it doesn't teleport West)
+//     and ramps smoothly to 115 (115 - (40 + 45) = 30 sub-tiles = full 1 major grid behind GOH_1).
+//   - After rampEndS (110), GOH_1 and GOH_2 march at PC's exact speed.
 const MP_OFFSETS = {
   PC:    { leadOffset: 0,   outerOffset: 4.5, rightPivotOffset: 9 },
   CFP:   { leadOffset: 4,   outerOffset: 0,   colsAlong: 2, rowsAcross: 4, rankGap: 3, fileGap: 3, rightPivotOffset: 9 },
   P2IC:  { leadOffset: 10,  outerOffset: 4.5, rightPivotOffset: 9 },
   GOH_1: { startLeadOffset: 18, leadOffset: 40,  rampStartS: 0, rampEndS: 110, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
-  GOH_2: { startLeadOffset: 81, leadOffset: 103, rampStartS: 0, rampEndS: 110, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+  GOH_2: { startLeadOffset: 92, leadOffset: 115, rampStartS: 0, rampEndS: 110, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
 };
 
 function makeMarchPastActions(startS, endS) {
@@ -202,10 +197,10 @@ export default {
       actions: makeMarchPastActions(190, 380),
     },
     {
-      label: "5. Final Wheel — East to R12 C14, Wheel South into FUP 2",
+      label: "5. Final Wheel — East to R12 C14, Wheel South to base of FUP 2",
       cue: "Eyes Front / FUP 2",
-      duration: 10,
-      actions: makeMarchPastActions(380, 520),
+      duration: 16,
+      actions: makeMarchPastActions(380, 620),
     },
   ],
 };
