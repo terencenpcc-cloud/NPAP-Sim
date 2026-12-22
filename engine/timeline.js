@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.23)
+// engine/timeline.js (v2.29)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -461,7 +461,9 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
       const oEnd = act.ccOuterRampEndS ?? rEnd;
       const op = Math.max(0, Math.min(1, (leadS - oStart) / Math.max(0.001, oEnd - oStart)));
       const ccOuter = startOuter + (targetOuter - startOuter) * op;
-      const ccPt = sampleAlignedCCPoint(corners, leadS - ccOff, ccOuter, turnSpan);
+      const ccPt = ccOuter >= 0
+        ? sampleMarchPastPoint(corners, leadS - ccOff, ccOuter, turnSpan, gohPivot)
+        : sampleAlignedCCPoint(corners, leadS - ccOff, ccOuter, turnSpan);
       ccs.push(ccPt);
     } else if (Array.isArray(ct.markers) && ct.markers.length >= 2) {
       const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan, gohPivot);
