@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out-a2.js (v2.24)
+// plans/2027-option-a/modules/03-march-out-a2.js (v2.25)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -153,20 +153,20 @@ function makeSFPMarchPastActions(startS, endS) {
 //   - Target middle row outerOffset at gapY: 3 => (3 - 1) / 2 * 3 = 3.
 //   - Target leading CC: 3 empty grids ahead of front column => leadOffset - 4.
 //   - Gap opening finishes by SC_RAMP_END = 170 (after wheeling South at C4, before 2nd wheel at R12).
-//   - 2nd wheel pivot moved 2 grids North: sr: 23 -> sr: 21 (bottom row 1 grid above dark-grey bar).
+//   - 2nd wheel pivot set to sr: 23 (bottom row 1 grid above R12 south dark-grey bar).
 const MP_CORNERS_SC_BTM = [
   { r: 9,  c: 8,  sr: 29, sc: 10 }, // SC_1 lead column start (x = 220)
   { r: 9,  c: 4,  sr: 29, sc: 29 }, // 1st Left Wheel at C4 (flush to dark-grey bar)
-  { r: 12, c: 4,  sr: 21, sc: 29 }, // 2nd Left Wheel at R12 C4 (+2 grids North)
-  { r: 12, c: 13, sr: 21, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
+  { r: 12, c: 4,  sr: 23, sc: 29 }, // 2nd Left Wheel at R12 C4 (bottom row 1 grid above dark-grey tile)
+  { r: 12, c: 13, sr: 23, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
   { r: 13, c: 13, sr: 28, sc: 15 }, // FUP 2 Entry (C13)
 ];
 
 const MP_CORNERS_SC_TOP = [
   { r: 9,  c: 8,  sr: 17, sc: 10 }, // SC_5 lead column start (x = 220, top row bottom rank sr: 17)
   { r: 9,  c: 4,  sr: 17, sc: 29 }, // 1st Left Wheel at C4
-  { r: 12, c: 4,  sr: 21, sc: 29 }, // 2nd Left Wheel at R12 C4 (+2 grids North)
-  { r: 12, c: 13, sr: 21, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
+  { r: 12, c: 4,  sr: 23, sc: 29 }, // 2nd Left Wheel at R12 C4 (bottom row 1 grid above dark-grey tile)
+  { r: 12, c: 13, sr: 23, sc: 15 }, // 3rd Right Wheel at R12 C13 into FUP 2
   { r: 13, c: 13, sr: 28, sc: 15 }, // FUP 2 Entry (C13)
 ];
 
