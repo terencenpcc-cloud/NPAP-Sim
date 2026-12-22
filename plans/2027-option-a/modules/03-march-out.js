@@ -1,18 +1,23 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.2)
+// plans/2027-option-a/modules/03-march-out.js (v2.3)
 // Part 1: March Past CC repositioning using exact dynamic after-march-in start points,
-// 6-grid SFP/GOH flanks, CFP pivoting around cadet 1 (clear of the vertical bar),
+// 3-grid SFP/GOH flanks, CFP pivoting around cadet 1 (snapped flush right of the C8/C9 bar
+// and shifted 0.5 grid up onto exact integer sub-tiles),
 // then CFP + P2IC moving North at R11C7 and PC moving North at R11C6
 // (2 grids left of the dark-grey vertical bar between C6 and C7).
 
 const SPEED = 16; // consistent with 01-march-in.js
 const R10_CC_Y = { r: 10, sr: 2 }; // 2 grids below horizontal dark-grey bar
 
-// CFP pivot anchor in R11C9 after clearing GOH line (shifted right so cadet 1 does not overlap the C8/C9 bar)
-const CFP_WHEEL_SPOT = { r: 11, c: 9, sr: 8, sc: 7 };
-// CFP waypoint in R11C7 (1 empty grid right of the vertical bar between C6 and C7) before heading North
-const CFP_R11_LEFT   = { r: 11, c: 7, sr: 8, sc: 7 };
+// CFP math (4x2, gapX=3, gapY=3): halfW = 4.5, halfH = 1.5
+// Because cadet 1 sits at (anchor.x - 4.5, anchor.y + 1.5), adding .5 to sr/sc
+// lands every CFP cadet squarely on integer grid tiles instead of straddling lines.
+// sc: 5.5 -> cadet 1 sits at sc: 1 (immediately right of the dark-grey bar at sc: 0).
+// sr: 7.5 -> cadet 1 sits at sr: 9 (0.5 grid higher than the old 9.5).
+const CFP_WHEEL_SPOT = { r: 11, c: 9, sr: 7.5, sc: 5.5 };
+// CFP waypoint in R11C7 (flush right of the vertical bar between C6 & C7) before heading North
+const CFP_R11_LEFT   = { r: 11, c: 7, sr: 7.5, sc: 5.5 };
 // Final CFP anchor left of GOH 1, straight North along R11C7
-const CFP_FINAL_LEFT = { r: 10, c: 7, sr: 20, sc: 7 };
+const CFP_FINAL_LEFT = { r: 10, c: 7, sr: 19.5, sc: 5.5 };
 
 // PC waypoints: West along R11 to R11C6 (2 grids left of the dark-grey bar between C6 & C7), then straight North
 const PC_R11_LEFT    = { r: 11, c: 6, sr: 29, sc: 27 };
@@ -27,13 +32,13 @@ export default {
       cue: "Drumroll",
       duration: 8,
       actions: [
-        // SFP CCs: march left in own row to 6 grids past leftmost cadet, then North to middle row
+        // SFP CCs: march left in own row to 3 grids past leftmost cadet, then North to middle row
         { unit: "SFP_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
         { unit: "SFP_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
         { unit: "SFP_3", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
         { unit: "SFP_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
 
-        // GOH CCs: march left/right in own row to 6 grids past outer column, then North to middle row
+        // GOH CCs: march left/right in own row to 3 grids past outer column, then North to middle row
         { unit: "GOH_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
         { unit: "GOH_1", type: "multiMarch", ccIndex: 1, speed: SPEED, path: ["ccStart", "ccRightRow", "ccRightMid"] },
         { unit: "GOH_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
