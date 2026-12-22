@@ -34,18 +34,18 @@ export const UNITY_SQUARE = {
     { id: "BLK_11",       label: "BLK 11",                    side: "left",   r1: 1,    r2: 13,   depthSub: 18 },
     { id: "BLK_1",        label: "BLK 1",                     side: "right",  r1: 1,    r2: 13,   depthSub: 18 },
     { id: "MESS_HALL",    label: "MESS HALL",                 side: "bottom", c1: 1,    c2: 2.5,  depthSub: 100 },
-    { id: "FUP_1",        label: "FUP 1",                     side: "bottom", c1: 3.5,  c2: 4,    depthSub: 100, kind: "fup" },
-    { id: "GRANDSTAND",   label: "GRANDSTAND (DRILL SHED)",   side: "bottom", c1: 5,    c2: 13,   depthSub: 100 },
-    { id: "FUP_2",        label: "FUP 2",                     side: "bottom", c1: 14,   c2: 14.5, depthSub: 100, kind: "fup" },
+    { id: "FUP_1",        label: "FUP 1",                     side: "bottom", c1: 4.5,  c2: 5,    depthSub: 100, kind: "fup" },
+    { id: "GRANDSTAND",   label: "GRANDSTAND (DRILL SHED)",   side: "bottom", c1: 6,    c2: 12,   depthSub: 100 },
+    { id: "FUP_2",        label: "FUP 2",                     side: "bottom", c1: 13,   c2: 13.5, depthSub: 100, kind: "fup" },
     { id: "HARMONY_HALL", label: "HARMONY HALL",              side: "bottom", c1: 15.5, c2: 17,   depthSub: 100 },
   ],
 
   // Named waypoints for choreography modules (1-based major row/col, 0..30 sub-tile)
   waypoints: {
-    LEFT_TUNNEL:   { r: 13, c: 7,  sr: 30, sc: 15, label: "L Tunnel" },
-    RIGHT_TUNNEL:  { r: 13, c: 11, sr: 30, sc: 15, label: "R Tunnel" },
-    FUP_1_ENTRY:   { r: 13, c: 4,  sr: 30, sc: 15, label: "FUP 1 Entry" },
-    FUP_2_ENTRY:   { r: 13, c: 14, sr: 30, sc: 15, label: "FUP 2 Entry" },
+    LEFT_TUNNEL:   { r: 13, c: 7,  sr: 29, sc: 30, label: "L Tunnel" },
+    RIGHT_TUNNEL:  { r: 13, c: 10, sr: 29, sc: 30, label: "R Tunnel" },
+    FUP_1_ENTRY:   { r: 13, c: 5,  sr: 30, sc: 15, label: "FUP 1 Entry" },
+    FUP_2_ENTRY:   { r: 13, c: 13, sr: 30, sc: 15, label: "FUP 2 Entry" },
   },
 };
 
