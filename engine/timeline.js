@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.13)
+// engine/timeline.js (v2.14)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -157,6 +157,27 @@ function buildSCMorphedCadets(ct, anchor, gapX, gapY, blueCoords = null) {
     }
   }
   return cadets;
+}
+
+function buildFUPColumnCadets(ct, anchor, gapX = 2, gapY = 2.5) {
+  // Renders a contingent rotated 90° into a 3-wide North-facing column inside an FUP.
+  // depth = ct.cols (10 for SC, 11/12 for SFP), width = ct.rows (3).
+  const depth = ct.cols;
+  const width = ct.rows;
+  const halfW = ((width - 1) * gapX) / 2;
+  const halfH = ((depth - 1) * gapY) / 2;
+  const cadets = [];
+  for (let row = 0; row < depth; row++) {
+    for (let col = 0; col < width; col++) {
+      cadets.push({
+        x: anchor.x - halfW + col * gapX,
+        y: anchor.y - halfH + row * gapY,
+        isMarker: false,
+      });
+    }
+  }
+  const ccs = [{ x: anchor.x, y: anchor.y - halfH - 2.5 }];
+  return { cadets, ccs };
 }
 
 function samplePolyline(points, dist) {
@@ -352,7 +373,7 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
       const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan, gohPivot);
       const trailCC = sampleMarchPastPoint(corners, leadS - baseOffset - (ct.cols - 1) * rankGap - 3, midOuter, turnSpan, gohPivot);
       ccs.push(leadCC, trailCC);
-    } else if (ct.marker) {
+    } else if (ct.marker || (Array.isArray(ct.markers) && ct.markers.length === 1) || act.hasLeadingCC) {
       const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan, gohPivot);
       ccs.push(leadCC);
     }
@@ -470,6 +491,15 @@ export function createTimeline({ plan, onFrame }) {
             if (endPos) {
               unitVisible[act.unit] = true;
               unitPositions[act.unit] = endPos;
+            }
+          } else if (act.type === "fupColumnHold" && from) {
+            const ct = contingentMap[act.unit];
+            if (ct) {
+              const res = buildFUPColumnCadets(ct, from, act.colGap ?? 2, act.rowGap ?? 2.2);
+              unitVisible[act.unit] = true;
+              unitPositions[act.unit] = { ...from };
+              unitCadets[act.unit] = res.cadets;
+              unitCCPositions[act.unit] = res.ccs;
             }
           } else if (act.type === "marchPastTrack" && Array.isArray(act.corners) && act.corners.length >= 2) {
             const corners = act.corners.map((p) => resolvePoint(p, basePositions)).filter(Boolean);
@@ -625,6 +655,15 @@ export function createTimeline({ plan, onFrame }) {
               const behind = act.behindDist ?? 3;
               const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
               unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
+            }
+          } else if (act.type === "fupColumnHold" && from) {
+            const ct = contingentMap[act.unit];
+            if (ct) {
+              const res = buildFUPColumnCadets(ct, from, act.colGap ?? 2, act.rowGap ?? 2.2);
+              unitVisible[act.unit] = true;
+              unitPositions[act.unit] = { ...from };
+              unitCadets[act.unit] = res.cadets;
+              unitCCPositions[act.unit] = res.ccs;
             }
           } else if (act.type === "marchPastTrack" && Array.isArray(act.corners) && act.corners.length >= 2) {
             const corners = act.corners.map((p) => resolvePoint(p, basePositions)).filter(Boolean);
