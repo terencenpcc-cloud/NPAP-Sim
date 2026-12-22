@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.4)
+// engine/timeline.js (v2.5)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -141,6 +141,22 @@ function buildCFPPivotAroundFlag(ct, anchorBase, heading) {
   return cadets;
 }
 
+function buildSCMorphedCadets(ct, anchor, gapX, gapY) {
+  const halfW = ((ct.cols - 1) * gapX) / 2;
+  const halfH = ((ct.rows - 1) * gapY) / 2;
+  const cadets = [];
+  for (let row = 0; row < ct.rows; row++) {
+    for (let col = 0; col < ct.cols; col++) {
+      cadets.push({
+        x: anchor.x - halfW + col * gapX,
+        y: anchor.y - halfH + row * gapY,
+        isMarker: false,
+      });
+    }
+  }
+  return cadets;
+}
+
 function samplePolyline(points, dist) {
   let remaining = Math.max(0, dist);
   for (let i = 0; i < points.length - 1; i++) {
@@ -272,6 +288,15 @@ export function createTimeline({ plan, onFrame }) {
               unitVisible[act.unit] = true;
               unitPositions[act.unit] = endPos;
             }
+          } else if (act.type === "scMorphMarch" && to) {
+            const ct = contingentMap[act.unit];
+            if (ct) {
+              const targetGapX = act.targetGapX ?? ct.gapX;
+              const targetGapY = act.targetGapY ?? ct.gapY;
+              unitVisible[act.unit] = true;
+              unitPositions[act.unit] = { ...to };
+              unitCadets[act.unit] = buildSCMorphedCadets(ct, to, targetGapX, targetGapY);
+            }
           } else if (act.type === "cfpExitWheel" && to) {
             const refCt = contingentMap["CFP"];
             const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
@@ -402,6 +427,31 @@ export function createTimeline({ plan, onFrame }) {
               const behind = act.behindDist ?? 3;
               const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
               unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
+            }
+          } else if (act.type === "scMorphMarch" && from && to) {
+            // Move contingent from `from` to `to` while smoothly morphing cadet spacing
+            // from (ct.gapX, ct.gapY) to (targetGapX, targetGapY).
+            // With bottom row anchored, middle and top rows rise diagonally as gapY widens.
+            const ct = contingentMap[act.unit];
+            if (ct) {
+              const dist = Math.hypot(to.x - from.x, to.y - from.y);
+              const p = act.speed
+                ? Math.min(1, Math.max(0, (t - elapsed - delay) * act.speed) / Math.max(0.001, dist))
+                : rawP;
+              const sGapX = ct.gapX;
+              const sGapY = ct.gapY;
+              const eGapX = act.targetGapX ?? sGapX;
+              const eGapY = act.targetGapY ?? sGapY;
+
+              const curGapX = sGapX + (eGapX - sGapX) * p;
+              const curGapY = sGapY + (eGapY - sGapY) * p;
+
+              const curAnchor = {
+                x: from.x + (to.x - from.x) * p,
+                y: from.y + (to.y - from.y) * p,
+              };
+              unitPositions[act.unit] = curAnchor;
+              unitCadets[act.unit] = buildSCMorphedCadets(ct, curAnchor, curGapX, curGapY);
             }
           } else if (act.type === "cfpExitWheel" && from && to) {
             // Move cadet 1 (pivot point) straight to target while smoothly wheeling
