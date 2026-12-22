@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.9)
+// plans/2027-option-a/modules/03-march-out.js (v2.10)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -75,30 +75,49 @@ const SC_BLUE_UMBRELLAS = {
 //   4. R12 C14 (3rd Wheel: East -> South into FUP 2)
 //   5. FUP 2 exit below R12 C14
 const MP_TURN_SPAN = 2.4;
+
+// PC, CFP, and P2IC track (2nd wheel pivot at R12 C4 sr: 20 is spot on)
 const MP_CORNERS = [
   { r: 10, c: 6,  sr: 29, sc: 27 }, // start anchor (flat Westward from Step 2)
   { r: 10, c: 4,  sr: 29, sc: 29 }, // 1st wheel pivot: R10 C4 (+1 East, flush to dark-grey bar)
-  { r: 12, c: 4,  sr: 20, sc: 29 }, // 2nd wheel pivot: R12 C4 (-8 North, flush 1 grid above R12/R13 bar)
+  { r: 12, c: 4,  sr: 20, sc: 29 }, // 2nd wheel pivot: R12 C4 (PC/CFP/P2IC spot on)
   { r: 12, c: 14, sr: 20, sc: 15 }, // 3rd wheel pivot: R12 C14 (Right Wheel South into FUP 2)
   { r: 13, c: 14, sr: 28, sc: 15 }, // into FUP 2
 ];
 
-// Locked longitudinal offsets behind PC (leadOffset = 0) so relative spacing never compresses/stretches
+// GOH 1 & GOH 2 track: 2nd wheel pivot moved 2 grids South (sr: 22)
+// so the 1st row nearest the grandstand sits flush above the dark-grey tile
+const MP_CORNERS_GOH = [
+  { r: 10, c: 6,  sr: 29, sc: 27 },
+  { r: 10, c: 4,  sr: 29, sc: 29 },
+  { r: 12, c: 4,  sr: 22, sc: 29 }, // +2 grids South for GOH 1 & 2
+  { r: 12, c: 14, sr: 22, sc: 15 }, // matched East lane into 3rd wheel
+  { r: 13, c: 14, sr: 28, sc: 15 },
+];
+
+// Spacing:
+//   - PC, CFP, P2IC stay locked together (PC middle path: outerOffset = 4.5, P2IC middle path: outerOffset = 4.5).
+//   - GOH 1 starts at startLeadOffset: 18 and slows down until leadS = rampEndS (110)
+//     to open a full 1 major grid (30 sub-tiles) behind P2IC (leadOffset: 10 -> 40).
+//   - GOH 2 starts at startLeadOffset: 58 and slows down until leadS = rampEndS (140)
+//     to open a full 1 major grid (30 sub-tiles) behind GOH 1's rear (40 + 33 = 73 -> 103).
+//   - After rampEndS, both GOH 1 & 2 match PC's exact speed for the rest of the March Past.
+//   - On the 3rd wheel (East -> South), `rightPivotOffset: 9` pivots on the 1st row, right column guy.
 const MP_OFFSETS = {
-  PC:    { leadOffset: 0,  outerOffset: 4.5 },
-  CFP:   { leadOffset: 4,  outerOffset: 0,  colsAlong: 2, rowsAcross: 4, rankGap: 3, fileGap: 3 },
-  P2IC:  { leadOffset: 10, outerOffset: 4.5 },
-  GOH_1: { leadOffset: 18, outerOffset: 0,  rankGap: 3, fileGap: 3 },
-  GOH_2: { leadOffset: 58, outerOffset: 0,  rankGap: 3, fileGap: 3 },
+  PC:    { leadOffset: 0,   outerOffset: 4.5, rightPivotOffset: 9 },
+  CFP:   { leadOffset: 4,   outerOffset: 0,   colsAlong: 2, rowsAcross: 4, rankGap: 3, fileGap: 3, rightPivotOffset: 9 },
+  P2IC:  { leadOffset: 10,  outerOffset: 4.5, rightPivotOffset: 9 },
+  GOH_1: { startLeadOffset: 18, leadOffset: 40,  rampStartS: 0, rampEndS: 110, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+  GOH_2: { startLeadOffset: 58, leadOffset: 103, rampStartS: 0, rampEndS: 140, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
 };
 
 function makeMarchPastActions(startS, endS) {
   return [
-    { unit: "PC",    type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.PC },
-    { unit: "CFP",   type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.CFP },
-    { unit: "P2IC",  type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.P2IC },
-    { unit: "GOH_1", type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.GOH_1 },
-    { unit: "GOH_2", type: "marchPastTrack", corners: MP_CORNERS, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.GOH_2 },
+    { unit: "PC",    type: "marchPastTrack", corners: MP_CORNERS,     turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.PC },
+    { unit: "CFP",   type: "marchPastTrack", corners: MP_CORNERS,     turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.CFP },
+    { unit: "P2IC",  type: "marchPastTrack", corners: MP_CORNERS,     turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.P2IC },
+    { unit: "GOH_1", type: "marchPastTrack", corners: MP_CORNERS_GOH, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.GOH_1 },
+    { unit: "GOH_2", type: "marchPastTrack", corners: MP_CORNERS_GOH, turnSpan: MP_TURN_SPAN, startS, endS, speed: SPEED, ...MP_OFFSETS.GOH_2 },
   ];
 }
 
