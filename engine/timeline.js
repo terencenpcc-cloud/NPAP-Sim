@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.7)
+// engine/timeline.js (v2.8)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -182,6 +182,108 @@ function polylineLength(points) {
   return total;
 }
 
+function sampleMarchPastPoint(corners, s, outerOffset, turnSpan) {
+  // Corners: array of world points [P0, P1, ..., Pn].
+  // For each straight leg i (from P[i] to P[i+1]), the inner track runs directly along the segment
+  // and `outerOffset` shifts perpendicular to the leg using the left-wheel outer normal (-uy, ux).
+  // At each interior corner k, the heading rotates smoothly by 90° over `turnSpan` arc units
+  // while keeping the inner pivot anchored cleanly at P[k].
+  if (!corners || corners.length < 2) return { x: 0, y: 0 };
+
+  const segs = [];
+  for (let i = 0; i < corners.length - 1; i++) {
+    const a = corners[i];
+    const b = corners[i + 1];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const ux = dx / len;
+    const uy = dy / len;
+    segs.push({ a, b, len, ux, uy, nx: -uy, ny: ux });
+  }
+  if (!segs.length) return { ...corners[0] };
+
+  const clampedS = Math.max(0, s);
+  let cursor = 0;
+
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    if (clampedS <= cursor + seg.len || i === segs.length - 1) {
+      const localS = Math.min(seg.len, Math.max(0, clampedS - cursor));
+      return {
+        x: seg.a.x + seg.ux * localS + seg.nx * outerOffset,
+        y: seg.a.y + seg.uy * localS + seg.ny * outerOffset,
+      };
+    }
+    cursor += seg.len;
+
+    // Smooth corner wheel between seg i and seg i+1
+    const next = segs[i + 1];
+    if (clampedS <= cursor + turnSpan) {
+      const p = turnSpan > 0 ? (clampedS - cursor) / turnSpan : 1;
+      const a0 = Math.atan2(seg.ny, seg.nx);
+      const a1 = Math.atan2(next.ny, next.nx);
+      let dA = a1 - a0;
+      while (dA > Math.PI) dA -= Math.PI * 2;
+      while (dA < -Math.PI) dA += Math.PI * 2;
+      const ang = a0 + dA * p;
+      return {
+        x: seg.b.x + Math.cos(ang) * outerOffset,
+        y: seg.b.y + Math.sin(ang) * outerOffset,
+      };
+    }
+    cursor += turnSpan;
+  }
+  const last = segs[segs.length - 1];
+  return {
+    x: last.b.x + last.nx * outerOffset,
+    y: last.b.y + last.ny * outerOffset,
+  };
+}
+
+function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
+  const rankGap = act.rankGap ?? ct?.gapX ?? 3;
+  const fileGap = act.fileGap ?? ct?.gapY ?? 3;
+  const baseOffset = act.leadOffset ?? 0;
+
+  if (act.unit === "PC" || act.unit === "P2IC") {
+    const pt = sampleMarchPastPoint(corners, leadS - baseOffset, act.outerOffset ?? 0, turnSpan);
+    return { pos: pt };
+  }
+
+  // CFP in 4x2 rotated column: 2 ranks along travel (gap 3), 4 abreast across travel (gap 3)
+  if (act.unit === "CFP" && ct) {
+    const cadets = [];
+    const colsAlong = act.colsAlong ?? 2;
+    const rowsAcross = act.rowsAcross ?? 4;
+    for (let c = 0; c < colsAlong; c++) {
+      const s = leadS - baseOffset - c * rankGap;
+      for (let r = 0; r < rowsAcross; r++) {
+        const pt = sampleMarchPastPoint(corners, s, (act.outerOffset ?? 0) + r * fileGap, turnSpan);
+        cadets.push({ x: pt.x, y: pt.y, isMarker: false });
+      }
+    }
+    return { cadets };
+  }
+
+  // GOH contingents (3 ranks deep, preserving fixed internal spacing through all wheels)
+  if (ct) {
+    const cadets = [];
+    for (let colIdx = 0; colIdx < ct.cols; colIdx++) {
+      const s = leadS - baseOffset - colIdx * rankGap;
+      for (let rowIdx = 0; rowIdx < ct.rows; rowIdx++) {
+        const outerOff = (act.outerOffset ?? 0) + (ct.rows - 1 - rowIdx) * fileGap;
+        const pt = sampleMarchPastPoint(corners, s, outerOff, turnSpan);
+        cadets.push({ x: pt.x, y: pt.y, isMarker: false });
+      }
+    }
+    return { cadets };
+  }
+
+  return null;
+}
+
 function resolveCCPoint(p, ct, base, ccIndex, basePositions) {
   if (typeof p === "string" && ct && base) {
     const halfW = ((ct.cols - 1) * ct.gapX) / 2;
@@ -289,6 +391,19 @@ export function createTimeline({ plan, onFrame }) {
             if (endPos) {
               unitVisible[act.unit] = true;
               unitPositions[act.unit] = endPos;
+            }
+          } else if (act.type === "marchPastTrack" && Array.isArray(act.corners) && act.corners.length >= 2) {
+            const corners = act.corners.map((p) => resolvePoint(p, basePositions)).filter(Boolean);
+            const turnSpan = act.turnSpan ?? 2.4;
+            const totalLen = polylineLength(corners) + Math.max(0, corners.length - 2) * turnSpan;
+            const leadS = act.endS ?? totalLen;
+            const res = buildMarchPastUnits(act, contingentMap[act.unit], corners, leadS, turnSpan);
+            if (res?.cadets) {
+              unitVisible[act.unit] = true;
+              unitCadets[act.unit] = res.cadets;
+            } else if (res?.pos) {
+              unitVisible[act.unit] = true;
+              unitPositions[act.unit] = res.pos;
             }
           } else if (act.type === "scMorphMarch" && to) {
             const ct = contingentMap[act.unit];
@@ -430,6 +545,23 @@ export function createTimeline({ plan, onFrame }) {
               const behind = act.behindDist ?? 3;
               const off = rotateLocal(0 - px, (-halfH - behind) - py, heading);
               unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
+            }
+          } else if (act.type === "marchPastTrack" && Array.isArray(act.corners) && act.corners.length >= 2) {
+            const corners = act.corners.map((p) => resolvePoint(p, basePositions)).filter(Boolean);
+            const turnSpan = act.turnSpan ?? 2.4;
+            const startS = act.startS ?? 0;
+            const totalLen = polylineLength(corners) + Math.max(0, corners.length - 2) * turnSpan;
+            const targetS = act.endS ?? totalLen;
+            const leadS = act.speed
+              ? Math.min(targetS, startS + (t - elapsed - delay) * act.speed)
+              : startS + (targetS - startS) * rawP;
+            const res = buildMarchPastUnits(act, contingentMap[act.unit], corners, leadS, turnSpan);
+            if (res?.cadets) {
+              unitVisible[act.unit] = true;
+              unitCadets[act.unit] = res.cadets;
+            } else if (res?.pos) {
+              unitVisible[act.unit] = true;
+              unitPositions[act.unit] = res.pos;
             }
           } else if (act.type === "scMorphMarch" && from && to) {
             // Move contingent from `from` to `to` while smoothly morphing cadet spacing
