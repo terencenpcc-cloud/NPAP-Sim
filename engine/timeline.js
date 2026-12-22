@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.14)
+// engine/timeline.js (v2.16)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -353,23 +353,43 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
     return { cadets };
   }
 
-  // GOH contingents (3 ranks deep, preserving fixed internal spacing + moving CCs together!)
+  // GOH / SFP / SC contingents (3 ranks deep, preserving fixed internal spacing + moving CCs together!)
   if (ct) {
     const cadets = [];
     const gohPivot = rightPivotOffset ?? ((act.outerOffset ?? 0) + (ct.rows - 1) * fileGap);
+    const blueCoords = act.blueCoords || null;
+    const blueSet = blueCoords ? new Set(blueCoords.map(([r, c]) => `${r},${c}`)) : null;
+
     for (let colIdx = 0; colIdx < ct.cols; colIdx++) {
       const s = leadS - baseOffset - colIdx * rankGap;
       for (let rowIdx = 0; rowIdx < ct.rows; rowIdx++) {
         const outerOff = (act.outerOffset ?? 0) + (ct.rows - 1 - rowIdx) * fileGap;
         const pt = sampleMarchPastPoint(corners, s, outerOff, turnSpan, gohPivot);
-        cadets.push({ x: pt.x, y: pt.y, isMarker: false });
+        cadets.push({
+          x: pt.x,
+          y: pt.y,
+          isMarker: false,
+          isBlue: blueSet ? blueSet.has(`${rowIdx},${colIdx}`) : false,
+        });
       }
     }
 
-    // Move contingent CC(s) right along with the contingent (2 CCs for GOH, 1 leading CC for SFP)
+    // Move contingent CC(s) right along with the contingent
     const ccs = [];
     const midOuter = (act.outerOffset ?? 0) + ((ct.rows - 1) / 2) * fileGap;
-    if (Array.isArray(ct.markers) && ct.markers.length >= 2) {
+    if (act.ccStartLeadOffset !== undefined || act.ccTargetLeadOffset !== undefined) {
+      // Aligned CC mode (used for SC 1-8): ramps smoothly from start offset to target (e.g. 5th guy)
+      // so SC 1-4 CCs slow down at varying speeds and SC 5-8 CCs speed up at varying speeds.
+      const startOff = act.ccStartLeadOffset ?? act.ccTargetLeadOffset ?? baseOffset;
+      const targetOff = act.ccTargetLeadOffset ?? startOff;
+      const rStart = act.ccRampStartS ?? 0;
+      const rEnd = act.ccRampEndS ?? 120;
+      const rp = Math.max(0, Math.min(1, (leadS - rStart) / Math.max(0.001, rEnd - rStart)));
+      const ccOff = startOff + (targetOff - startOff) * rp;
+      const ccOuter = act.ccOuterOffset ?? midOuter;
+      const ccPt = sampleMarchPastPoint(corners, leadS - ccOff, ccOuter, turnSpan, gohPivot);
+      ccs.push(ccPt);
+    } else if (Array.isArray(ct.markers) && ct.markers.length >= 2) {
       const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan, gohPivot);
       const trailCC = sampleMarchPastPoint(corners, leadS - baseOffset - (ct.cols - 1) * rankGap - 3, midOuter, turnSpan, gohPivot);
       ccs.push(leadCC, trailCC);
@@ -506,7 +526,7 @@ export function createTimeline({ plan, onFrame }) {
             const turnSpan = act.turnSpan ?? 2.4;
             const totalLen = polylineLength(corners) + Math.max(0, corners.length - 2) * turnSpan;
             const leadS = act.endS ?? totalLen;
-            const res = buildMarchPastUnits(act, contingentMap[act.unit], corners, leadS, turnSpan);
+            const res = buildMarchPastUnits({ ...act, blueCoords: currentModule.blueCadets?.[act.unit] || null }, contingentMap[act.unit], corners, leadS, turnSpan);
             if (res?.cadets) {
               unitVisible[act.unit] = true;
               unitCadets[act.unit] = res.cadets;
@@ -674,7 +694,7 @@ export function createTimeline({ plan, onFrame }) {
             const leadS = act.speed
               ? Math.min(targetS, startS + (t - elapsed - delay) * act.speed)
               : startS + (targetS - startS) * rawP;
-            const res = buildMarchPastUnits(act, contingentMap[act.unit], corners, leadS, turnSpan);
+            const res = buildMarchPastUnits({ ...act, blueCoords: currentModule.blueCadets?.[act.unit] || null }, contingentMap[act.unit], corners, leadS, turnSpan);
             if (res?.cadets) {
               unitVisible[act.unit] = true;
               unitCadets[act.unit] = res.cadets;
