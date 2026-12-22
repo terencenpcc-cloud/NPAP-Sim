@@ -14,7 +14,8 @@
       <div class="module-tabs">
         <button class="tab-btn active" data-module="march-in">01 March In</button>
         <button class="tab-btn" data-module="ceremony">02 Ceremony</button>
-        <button class="tab-btn" data-module="march-out">03 March Out</button>
+        <button class="tab-btn" data-module="march-out">03 March Out (A-1)</button>
+        <button class="tab-btn" data-module="march-out-a2">03 March Out (A-2)</button>
       </div>
     </div>
 
@@ -71,19 +72,21 @@
   </footer>
 
   <script type="module">
-    import { createSquareRenderer } from "./engine/renderer.js?v=2.2";
-    import { createTimeline } from "./engine/timeline.js?v=2.10";
-    import { initUI } from "./engine/ui.js?v=2.0";
-    import * as plan from "./plans/2027-option-a/contingents.js?v=2.1";
+    import { createSquareRenderer } from "./engine/renderer.js?v=2.20";
+    import { createTimeline } from "./engine/timeline.js?v=2.20";
+    import { initUI } from "./engine/ui.js?v=2.20";
+    import * as plan from "./plans/2027-option-a/contingents.js?v=2.20";
 
-    import marchIn  from "./plans/2027-option-a/modules/01-march-in.js?v=2.4";
-    import ceremony from "./plans/2027-option-a/modules/02-ceremony.js?v=2.0";
-    import marchOut from "./plans/2027-option-a/modules/03-march-out.js?v=2.13";
+    import marchIn    from "./plans/2027-option-a/modules/01-march-in.js?v=2.20";
+    import ceremony   from "./plans/2027-option-a/modules/02-ceremony.js?v=2.20";
+    import marchOut   from "./plans/2027-option-a/modules/03-march-out.js?v=2.20";
+    import marchOutA2 from "./plans/2027-option-a/modules/03-march-out-a2.js?v=2.20";
 
     const modules = {
-      "march-in":  marchIn,
-      "ceremony":  ceremony,
-      "march-out": marchOut,
+      "march-in":     marchIn,
+      "ceremony":     ceremony,
+      "march-out":    marchOut,
+      "march-out-a2": marchOutA2,
     };
 
     const options = {
