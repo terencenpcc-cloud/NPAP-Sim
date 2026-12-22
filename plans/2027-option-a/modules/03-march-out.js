@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.17)
+// plans/2027-option-a/modules/03-march-out.js (v2.18)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -20,14 +20,14 @@ const R10_CC_Y = { r: 10, sr: 3 }; // 3 grids below horizontal dark-grey bar (up
 // Bottom row (SC 1-4): bottom cadet sits 1 grid above R9/R10 dark-grey bar (r: 9, sr: 29) -> center sr: 25
 // Top row    (SC 5-8): sits 3 empty grids above bottom row's top cadet (sr: 21 - 4 = 17) -> center sr: 13
 const SC_TARGET = {
-  SC_1: { r: 9, c: 8,  sr: 26, sc: 18 },
-  SC_2: { r: 9, c: 9,  sr: 26, sc: 6  },
-  SC_3: { r: 9, c: 9,  sr: 26, sc: 24 },
-  SC_4: { r: 9, c: 10, sr: 26, sc: 12 },
-  SC_5: { r: 9, c: 8,  sr: 14, sc: 18 },
-  SC_6: { r: 9, c: 9,  sr: 14, sc: 6  },
-  SC_7: { r: 9, c: 9,  sr: 14, sc: 24 },
-  SC_8: { r: 9, c: 10, sr: 14, sc: 12 },
+  SC_1: { r: 9, c: 8,  sr: 25, sc: 18 },
+  SC_2: { r: 9, c: 9,  sr: 25, sc: 6  },
+  SC_3: { r: 9, c: 9,  sr: 25, sc: 24 },
+  SC_4: { r: 9, c: 10, sr: 25, sc: 12 },
+  SC_5: { r: 9, c: 8,  sr: 13, sc: 18 },
+  SC_6: { r: 9, c: 9,  sr: 13, sc: 6  },
+  SC_7: { r: 9, c: 9,  sr: 13, sc: 24 },
+  SC_8: { r: 9, c: 10, sr: 13, sc: 12 },
 };
 
 // SC CC target X positions along R10 sr: 2 (evenly spaced across the 4 contingents, 1-8 left to right)
@@ -294,15 +294,15 @@ export default {
       ],
     },
     {
-      label: "6. SFP Finish / SC Step Off — SC 1-4 steps off as SFP 4 passes R12C8",
+      label: "6. SFP Finish / SC Step Off — SC 1-4 steps off as SFP 4 passes R12C7",
       cue: "SFP Finish / SC 1-4 Off",
       duration: 18,
       actions: [
         ...makeSFPMarchPastActions(430, 720),
-        // Triggers at ~4.9s when SFP_4's rear reaches middle of R12C8; covers ~210 sub-tiles in remaining 13.1s
-        ...makeSCG1Actions(0, 210, 4.9),
-        // SC 5-8 follow 5.0s after SC 1-4 (at ~9.9s); covers ~130 sub-tiles in remaining 8.1s
-        ...makeSCG2Actions(0, 130, 9.9),
+        // Triggers 1 big grid earlier (~3.0s) when SFP_4's rear reaches R12C7; covers 240 sub-tiles in 15.0s
+        ...makeSCG1Actions(0, 240, 3.0),
+        // SC 5-8 follow 5.0s after SC 1-4 (at ~8.0s); covers 160 sub-tiles in 10.0s
+        ...makeSCG2Actions(0, 160, 8.0),
       ],
     },
     {
@@ -310,8 +310,8 @@ export default {
       cue: "SC Option 1 — To FUP 1",
       duration: 14,
       actions: [
-        ...makeSCG1Actions(210, 360),
-        ...makeSCG2Actions(130, 360),
+        ...makeSCG1Actions(240, 390),
+        ...makeSCG2Actions(160, 390),
       ],
     },
   ],
