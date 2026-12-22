@@ -3,7 +3,7 @@
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel, and dynamic multiMarch CC repositioning.
 
-import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=12";
+import { UNITY_SQUARE, gridToSub } from "../venue/unity-square.js?v=2.0";
 
 export function resolvePoint(ref, basePositions) {
   if (!ref) return null;
