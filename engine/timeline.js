@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.16)
+// engine/timeline.js (v2.17)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -386,7 +386,12 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
       const rEnd = act.ccRampEndS ?? 120;
       const rp = Math.max(0, Math.min(1, (leadS - rStart) / Math.max(0.001, rEnd - rStart)));
       const ccOff = startOff + (targetOff - startOff) * rp;
-      const ccOuter = act.ccOuterOffset ?? midOuter;
+      const startOuter = act.ccStartOuterOffset ?? act.ccOuterOffset ?? midOuter;
+      const targetOuter = act.ccOuterOffset ?? startOuter;
+      const oStart = act.ccOuterRampStartS ?? rStart;
+      const oEnd = act.ccOuterRampEndS ?? rEnd;
+      const op = Math.max(0, Math.min(1, (leadS - oStart) / Math.max(0.001, oEnd - oStart)));
+      const ccOuter = startOuter + (targetOuter - startOuter) * op;
       const ccPt = sampleMarchPastPoint(corners, leadS - ccOff, ccOuter, turnSpan, gohPivot);
       ccs.push(ccPt);
     } else if (Array.isArray(ct.markers) && ct.markers.length >= 2) {
@@ -394,7 +399,8 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
       const trailCC = sampleMarchPastPoint(corners, leadS - baseOffset - (ct.cols - 1) * rankGap - 3, midOuter, turnSpan, gohPivot);
       ccs.push(leadCC, trailCC);
     } else if (ct.marker || (Array.isArray(ct.markers) && ct.markers.length === 1) || act.hasLeadingCC) {
-      const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan, gohPivot);
+      const leadGap = act.ccLeadGap ?? 4; // 3 empty grids ahead of contingent
+      const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + leadGap, midOuter, turnSpan, gohPivot);
       ccs.push(leadCC);
     }
 
