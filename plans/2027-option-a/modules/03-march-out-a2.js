@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out-a2.js (v2.25)
+// plans/2027-option-a/modules/03-march-out-a2.js (v2.26)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -184,13 +184,23 @@ const MP_OFFSETS_SC_G1 = {
   SC_4: { startLeadOffset: 54, leadOffset: 162, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 31, ccTargetLeadOffset: 158, ccStartOuterOffset: -4, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 80, ccOuterRampEndS: SC_RAMP_END, ...SC_GAP_MORPH },
 };
 
+// Pre-staged SC 5-8 CC spots (30 sub-tiles / 1 major grid West along R10 sr: 3)
+// They slide here slowly during Step 6 (0 -> 7.8s) while SC 4 clears ahead,
+// so when SC 5-8 step off at 7.8s their CCs are already close and lock in BEFORE C4 (~s=101).
+const SC_CC_PRESLIDE = {
+  SC_5: { ...R10_CC_Y, c: 8, sc: 19 }, // x = 229 (ccStartLeadOffset = 9)
+  SC_6: { ...R10_CC_Y, c: 8, sc: 27 }, // x = 237 (ccStartLeadOffset = 17)
+  SC_7: { ...R10_CC_Y, c: 9, sc: 5  }, // x = 245 (ccStartLeadOffset = 25)
+  SC_8: { ...R10_CC_Y, c: 9, sc: 13 }, // x = 253 (ccStartLeadOffset = 33)
+};
+const CC_PRESLIDE_SPEED = 3.85; // 30 sub-tiles / 7.8s ≈ 3.85 sub-tiles/s
+
 const MP_OFFSETS_SC_G2 = {
-  // SC_5, 6, 7 open spacing smoothly; CCs speed up West first and delay North rise (45->155) to clear own contingents
-  SC_5: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 39, ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 110,         ccOuterRampStartS: 45, ccOuterRampEndS: 155,         ...SC_GAP_MORPH },
-  SC_6: { startLeadOffset: 18, leadOffset: 54,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 47, ccTargetLeadOffset: 50,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 120,         ccOuterRampStartS: 50, ccOuterRampEndS: 155,         ...SC_GAP_MORPH },
-  SC_7: { startLeadOffset: 36, leadOffset: 108, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 55, ccTargetLeadOffset: 104, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 130,         ccOuterRampStartS: 55, ccOuterRampEndS: 160,         ...SC_GAP_MORPH },
-  // SC_8 & CC retained
-  SC_8: { startLeadOffset: 54, leadOffset: 162, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 63, ccTargetLeadOffset: 158, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 60, ccOuterRampEndS: SC_RAMP_END, ...SC_GAP_MORPH },
+  // Hand-off from SC_CC_PRESLIDE (9, 17, 25, 33) -> lock into leading middle row well before C4 (~101)
+  SC_5: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 9,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 65, ccOuterRampStartS: 15, ccOuterRampEndS: 75, ...SC_GAP_MORPH },
+  SC_6: { startLeadOffset: 18, leadOffset: 54,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 17, ccTargetLeadOffset: 50,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 70, ccOuterRampStartS: 20, ccOuterRampEndS: 80, ...SC_GAP_MORPH },
+  SC_7: { startLeadOffset: 36, leadOffset: 108, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 25, ccTargetLeadOffset: 104, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 75, ccOuterRampStartS: 25, ccOuterRampEndS: 85, ...SC_GAP_MORPH },
+  SC_8: { startLeadOffset: 54, leadOffset: 162, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 33, ccTargetLeadOffset: 158, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 80, ccOuterRampStartS: 30, ccOuterRampEndS: 90, ...SC_GAP_MORPH },
 };
 
 function makeSCG1Actions(startS, endS, delay = 0) {
@@ -298,14 +308,19 @@ export default {
       ],
     },
     {
-      label: "6. SFP Finish / SC Pass (A-2) — SFP finishes; SC 5-8 steps off 3s later behind SC 4",
+      label: "6. SFP Finish / SC Pass (A-2) — SC 5-8 CCs pre-slide West, then SC 5-8 steps off",
       cue: "SFP Finish / SC 5-8 Off",
       duration: 18,
       actions: [
         ...makeSFPMarchPastActions(430, 720),
         // SC 1-4 continues 107 -> 395 (18s * 16 = 288 sub-tiles)
         ...makeSCG1Actions(107, 395),
-        // SC 5-8 delayed +3.0s (4.8s -> 7.8s into Step 6) -> ~163 sub-tiles in remaining 10.2s
+        // SC 5-8 CCs slowly slide 1 major grid West along R10 sr: 3 while SC 4 clears ahead (0 -> 7.8s)
+        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: CC_PRESLIDE_SPEED, path: [SC_CC_POS.SC_5, SC_CC_PRESLIDE.SC_5] },
+        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: CC_PRESLIDE_SPEED, path: [SC_CC_POS.SC_6, SC_CC_PRESLIDE.SC_6] },
+        { unit: "SC_7", type: "multiMarch", ccIndex: 0, speed: CC_PRESLIDE_SPEED, path: [SC_CC_POS.SC_7, SC_CC_PRESLIDE.SC_7] },
+        { unit: "SC_8", type: "multiMarch", ccIndex: 0, speed: CC_PRESLIDE_SPEED, path: [SC_CC_POS.SC_8, SC_CC_PRESLIDE.SC_8] },
+        // SC 5-8 step off at 7.8s and hand off seamlessly from SC_CC_PRESLIDE -> leading middle row before C4
         ...makeSCG2Actions(0, 163, 7.8),
       ],
     },
