@@ -12,7 +12,7 @@ export const PLAN_META = {
 // Command positions for this plan
 export const COMMANDERS = [
   { id: "PC",   label: "PC",   color: "#dc2626", stroke: "#1e3a8a", r: 11, c: 9, sr: 29, sc: 15 },
-  { id: "P2IC", label: "P2IC", color: "#f59e0b", stroke: "#991b1b", r: 10, c: 9, sr: 24, sc: 15 },
+  { id: "P2IC", label: "P2IC", color: "#f59e0b", stroke: "#991b1b", r: 10, c: 9, sr: 23, sc: 15 },
 ];
 
 // Band block positioned below the 4 grass patches (Row 5, Col 9 center)
@@ -52,6 +52,6 @@ export const CONTINGENTS = [
 
   // --- GOH 1, CFP, GOH 2 (Row 10) ---
   { id: "GOH_1", group: "goh", label: "GOH 1", rows: 3, cols: 15, gapX: 3, gapY: 3, r: 10, c: 8,  sr: 26, sc: 8,  color: "#db2777", stroke: "#9d174d", markers: [2, 12], markerOffsetY: 4 },
-  { id: "CFP",   group: "goh", label: "CFP",   rows: 2, cols: 4,  gapX: 3, gapY: 3, r: 10, c: 9,  sr: 27, sc: 15, color: "#d946ef", stroke: "#86198f", marker: false },
+  { id: "CFP",   group: "goh", label: "CFP",   rows: 2, cols: 4,  gapX: 3, gapY: 3, r: 10, c: 9,  sr: 27.5, sc: 15, color: "#d946ef", stroke: "#86198f", marker: false },
   { id: "GOH_2", group: "goh", label: "GOH 2", rows: 3, cols: 15, gapX: 3, gapY: 3, r: 10, c: 10, sr: 26, sc: 22, color: "#db2777", stroke: "#9d174d", markers: [2, 12], markerOffsetY: 4 },
 ];
