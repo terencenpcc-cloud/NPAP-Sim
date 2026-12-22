@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.10)
+// engine/timeline.js (v2.11)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -192,10 +192,12 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan, rightPivotOffse
   //   Heading South ( 0,  1) -> (-1,  0) West
   //   Heading East  ( 1,  0) -> ( 0,  1) South
   //
-  // For RIGHT WHEEL (East -> South, cross > 0):
-  //   If `rightPivotOffset` is provided, the inner pivot sits on the right-of-travel
-  //   (South / grandstand-side) edge at `seg.b + normal * rightPivotOffset`, and
-  //   every other file fans clockwise around that inner pivot guy!
+  // RIGHT WHEEL (East -> South, cross > 0):
+  //   Pivots clockwise around the South-East (inner) file at
+  //     pivot = seg.b + seg.n * rightPivotOffset.
+  //   After the wheel finishes, the outgoing segment's `localS` MUST start from
+  //   the exact end of that wheel arc (`pivot + next.n * (outerOffset - rightPivotOffset)`)
+  //   so no cadet ever teleports backward/north when transitioning onto the South leg.
   if (!corners || corners.length < 2) return { x: 0, y: 0 };
 
   const segs = [];
@@ -221,26 +223,32 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan, rightPivotOffse
   }
 
   let cursor = 0;
+  // Track offset added to seg.a when the previous turn was a RIGHT WHEEL
+  let carryX = 0;
+  let carryY = 0;
+
   for (let i = 0; i < segs.length; i++) {
     const seg = segs[i];
     if (s <= cursor + seg.len || i === segs.length - 1) {
       const localS = Math.min(seg.len, Math.max(0, s - cursor));
       return {
-        x: seg.a.x + seg.ux * localS + seg.nx * outerOffset,
-        y: seg.a.y + seg.uy * localS + seg.ny * outerOffset,
+        x: seg.a.x + carryX + seg.ux * localS + seg.nx * outerOffset,
+        y: seg.a.y + carryY + seg.uy * localS + seg.ny * outerOffset,
       };
     }
     cursor += seg.len;
 
     const next = segs[i + 1];
-    if (s <= cursor + turnSpan) {
-      const p = turnSpan > 0 ? (s - cursor) / turnSpan : 1;
-      const cross = seg.ux * next.uy - seg.uy * next.ux;
-      if (cross > 0.01 && rightPivotOffset !== null) {
-        // RIGHT WHEEL (East -> South): pivot around South-East inner corner guy
-        const pivotX = seg.b.x + seg.nx * rightPivotOffset;
-        const pivotY = seg.b.y + seg.ny * rightPivotOffset;
-        const rel = outerOffset - rightPivotOffset; // 0 for pivot guy, negative for outer files
+    const cross = seg.ux * next.uy - seg.uy * next.ux;
+    const isRightWheel = cross > 0.01 && rightPivotOffset !== null;
+
+    if (isRightWheel) {
+      const pivotX = seg.b.x + carryX + seg.nx * rightPivotOffset;
+      const pivotY = seg.b.y + carryY + seg.ny * rightPivotOffset;
+      const rel = outerOffset - rightPivotOffset; // 0 for inner pivot guy
+
+      if (s <= cursor + turnSpan) {
+        const p = turnSpan > 0 ? (s - cursor) / turnSpan : 1;
         const a0 = Math.atan2(seg.ny, seg.nx);
         const a1 = Math.atan2(next.ny, next.nx);
         let dA = a1 - a0;
@@ -253,25 +261,37 @@ function sampleMarchPastPoint(corners, s, outerOffset, turnSpan, rightPivotOffse
         };
       }
 
-      // LEFT WHEEL (West -> South, South -> East): pivot around inner (left-of-travel) edge
-      const a0 = Math.atan2(seg.ny, seg.nx);
-      const a1 = Math.atan2(next.ny, next.nx);
-      let dA = a1 - a0;
-      while (dA > Math.PI) dA -= Math.PI * 2;
-      while (dA < -Math.PI) dA += Math.PI * 2;
-      const ang = a0 + dA * p;
-      return {
-        x: seg.b.x + Math.cos(ang) * outerOffset,
-        y: seg.b.y + Math.sin(ang) * outerOffset,
-      };
+      // Carry the exact end-of-turn displacement into the next straight leg
+      // End of arc is: pivot + next.n * (outerOffset - rightPivotOffset)
+      // Straight formula uses: next.a + carry + next.n * outerOffset
+      // So carry = (pivot - next.a) - next.n * rightPivotOffset
+      carryX = (pivotX - next.a.x) - next.nx * rightPivotOffset;
+      carryY = (pivotY - next.a.y) - next.ny * rightPivotOffset;
+    } else {
+      if (s <= cursor + turnSpan) {
+        const p = turnSpan > 0 ? (s - cursor) / turnSpan : 1;
+        const a0 = Math.atan2(seg.ny, seg.nx);
+        const a1 = Math.atan2(next.ny, next.nx);
+        let dA = a1 - a0;
+        while (dA > Math.PI) dA -= Math.PI * 2;
+        while (dA < -Math.PI) dA += Math.PI * 2;
+        const ang = a0 + dA * p;
+        return {
+          x: seg.b.x + carryX + Math.cos(ang) * outerOffset,
+          y: seg.b.y + carryY + Math.sin(ang) * outerOffset,
+        };
+      }
+      // Left wheel ends exactly at next.a + next.n * outerOffset
+      carryX = 0;
+      carryY = 0;
     }
     cursor += turnSpan;
   }
 
   const last = segs[segs.length - 1];
   return {
-    x: last.b.x + last.nx * outerOffset,
-    y: last.b.y + last.ny * outerOffset,
+    x: last.b.x + carryX + last.nx * outerOffset,
+    y: last.b.y + carryY + last.ny * outerOffset,
   };
 }
 
