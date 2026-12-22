@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.17)
+// engine/timeline.js (v2.18)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -326,6 +326,65 @@ function getEffectiveLeadOffset(act, leadS) {
   return off;
 }
 
+function sampleAlignedCCPoint(corners, s, outerOffset, turnSpan) {
+  // Samples an aligned CC position (with negative outerOffset, e.g. -4 = 3 empty grids
+  // outside/right of the bottom rank). During a corner wheel, the CC holds cleanly at the
+  // corner point on the incoming CC lane until the aligned 5th guy finishes wheeling,
+  // then steps off South together alongside the 5th guy.
+  if (!corners || corners.length < 2) return { x: 0, y: 0 };
+
+  const segs = [];
+  for (let i = 0; i < corners.length - 1; i++) {
+    const a = corners[i];
+    const b = corners[i + 1];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const ux = dx / len;
+    const uy = dy / len;
+    segs.push({ a, b, len, ux, uy, nx: -uy, ny: ux });
+  }
+  if (!segs.length) return { ...corners[0] };
+
+  if (s < 0) {
+    const seg0 = segs[0];
+    return {
+      x: seg0.a.x + seg0.ux * s + seg0.nx * outerOffset,
+      y: seg0.a.y + seg0.uy * s + seg0.ny * outerOffset,
+    };
+  }
+
+  let cursor = 0;
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    if (s <= cursor + seg.len || i === segs.length - 1) {
+      const localS = Math.min(seg.len, Math.max(0, s - cursor));
+      return {
+        x: seg.a.x + seg.ux * localS + seg.nx * outerOffset,
+        y: seg.a.y + seg.uy * localS + seg.ny * outerOffset,
+      };
+    }
+    cursor += seg.len;
+
+    const next = segs[i + 1];
+    if (s <= cursor + turnSpan) {
+      // Hold at the incoming end of the CC lane until the aligned cadet finishes wheeling
+      return {
+        x: seg.b.x + seg.nx * outerOffset,
+        y: seg.b.y + seg.ny * outerOffset,
+      };
+    }
+    cursor += turnSpan;
+  }
+
+  const last = segs[segs.length - 1];
+  return {
+    x: last.b.x + last.nx * outerOffset,
+    y: last.b.y + last.ny * outerOffset,
+  };
+}
+
 function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
   const rankGap = act.rankGap ?? ct?.gapX ?? 3;
   const fileGap = act.fileGap ?? ct?.gapY ?? 3;
@@ -392,7 +451,7 @@ function buildMarchPastUnits(act, ct, corners, leadS, turnSpan) {
       const oEnd = act.ccOuterRampEndS ?? rEnd;
       const op = Math.max(0, Math.min(1, (leadS - oStart) / Math.max(0.001, oEnd - oStart)));
       const ccOuter = startOuter + (targetOuter - startOuter) * op;
-      const ccPt = sampleMarchPastPoint(corners, leadS - ccOff, ccOuter, turnSpan, gohPivot);
+      const ccPt = sampleAlignedCCPoint(corners, leadS - ccOff, ccOuter, turnSpan);
       ccs.push(ccPt);
     } else if (Array.isArray(ct.markers) && ct.markers.length >= 2) {
       const leadCC = sampleMarchPastPoint(corners, leadS - baseOffset + 3, midOuter, turnSpan, gohPivot);
