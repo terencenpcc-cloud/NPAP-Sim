@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out.js (v2.10)
+// plans/2027-option-a/modules/03-march-out.js (v2.11)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -90,8 +90,8 @@ const MP_CORNERS = [
 const MP_CORNERS_GOH = [
   { r: 10, c: 6,  sr: 29, sc: 27 },
   { r: 10, c: 4,  sr: 29, sc: 29 },
-  { r: 12, c: 4,  sr: 22, sc: 29 }, // +2 grids South for GOH 1 & 2
-  { r: 12, c: 14, sr: 22, sc: 15 }, // matched East lane into 3rd wheel
+  { r: 12, c: 4,  sr: 23, sc: 29 }, // +3 grids South for GOH 1 & 2 (flush above dark-grey bar)
+  { r: 12, c: 14, sr: 23, sc: 15 }, // matched East lane into 3rd wheel
   { r: 13, c: 14, sr: 28, sc: 15 },
 ];
 
@@ -103,12 +103,15 @@ const MP_CORNERS_GOH = [
 //     to open a full 1 major grid (30 sub-tiles) behind GOH 1's rear (40 + 33 = 73 -> 103).
 //   - After rampEndS, both GOH 1 & 2 match PC's exact speed for the rest of the March Past.
 //   - On the 3rd wheel (East -> South), `rightPivotOffset: 9` pivots on the 1st row, right column guy.
+// GOH 1 and GOH 2 maintain a locked 1 major grid (30 sub-tiles) gap from each other at all times.
+// Both slow down together over the exact same ramp (0 -> 110, +22 sub-tiles) so GOH 1 opens
+// 1 major grid behind P2IC while GOH 2 matches GOH 1's exact speed and spacing throughout.
 const MP_OFFSETS = {
   PC:    { leadOffset: 0,   outerOffset: 4.5, rightPivotOffset: 9 },
   CFP:   { leadOffset: 4,   outerOffset: 0,   colsAlong: 2, rowsAcross: 4, rankGap: 3, fileGap: 3, rightPivotOffset: 9 },
   P2IC:  { leadOffset: 10,  outerOffset: 4.5, rightPivotOffset: 9 },
   GOH_1: { startLeadOffset: 18, leadOffset: 40,  rampStartS: 0, rampEndS: 110, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
-  GOH_2: { startLeadOffset: 58, leadOffset: 103, rampStartS: 0, rampEndS: 140, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
+  GOH_2: { startLeadOffset: 81, leadOffset: 103, rampStartS: 0, rampEndS: 110, outerOffset: 0, rankGap: 3, fileGap: 3, rightPivotOffset: 6 },
 };
 
 function makeMarchPastActions(startS, endS) {
