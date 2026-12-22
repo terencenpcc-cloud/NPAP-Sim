@@ -1,4 +1,4 @@
-// engine/timeline.js (v2.3)
+// engine/timeline.js (v2.4)
 // Playback engine with synchronized per-rank inner-pivot wheeling (no stacking),
 // stationary outer-lane CC pivot hold, linear constant-speed commander swaps,
 // CFP inner-pivot fanning/exit wheel around cadet 1, and dynamic multiMarch CC repositioning.
@@ -263,6 +263,15 @@ export function createTimeline({ plan, onFrame }) {
               act.ccIndex,
               basePositions
             );
+          } else if (act.type === "multiMarch" && Array.isArray(act.path) && act.path.length > 0) {
+            const ct = contingentMap[act.unit];
+            const base = basePositions[act.unit];
+            const last = act.path[act.path.length - 1];
+            const endPos = resolveCCPoint(last, ct, base, act.ccIndex, basePositions);
+            if (endPos) {
+              unitVisible[act.unit] = true;
+              unitPositions[act.unit] = endPos;
+            }
           } else if (act.type === "cfpExitWheel" && to) {
             const refCt = contingentMap["CFP"];
             const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
@@ -395,9 +404,8 @@ export function createTimeline({ plan, onFrame }) {
               unitPositions[act.unit] = { x: flagWorldX + off.x, y: flagWorldY + off.y };
             }
           } else if (act.type === "cfpExitWheel" && from && to) {
-            // Phase 1 (0 -> split): march straight down to clear GOH line
-            // Phase 2 (split -> 1): pivot 90° clockwise around cadet 1 (front-left)
-            const split = act.split ?? 0.45;
+            // Move cadet 1 (pivot point) straight to target while smoothly wheeling
+            // 90° clockwise at the same time, finishing the wheel as cadet 1 lands.
             const refCt = contingentMap["CFP"];
             const halfW = ((refCt.cols - 1) * refCt.gapX) / 2;
             const halfH = ((refCt.rows - 1) * refCt.gapY) / 2;
@@ -405,19 +413,12 @@ export function createTimeline({ plan, onFrame }) {
             const py = halfH;
             const behind = act.behindDist ?? 3;
 
-            let anchor = to;
-            let heading = 0;
-
-            if (rawP < split) {
-              const p1 = rawP / split;
-              anchor = {
-                x: from.x + (to.x - from.x) * p1,
-                y: from.y + (to.y - from.y) * p1,
-              };
-            } else {
-              const p2 = ease((rawP - split) / (1 - split));
-              heading = (Math.PI / 2) * p2;
-            }
+            const moveP = ease(rawP);
+            const anchor = {
+              x: from.x + (to.x - from.x) * moveP,
+              y: from.y + (to.y - from.y) * moveP,
+            };
+            const heading = (Math.PI / 2) * ease(rawP);
 
             if (contingentMap[act.unit]) {
               unitCadets[act.unit] = buildCFPPivotAroundFlag(refCt, anchor, heading);
