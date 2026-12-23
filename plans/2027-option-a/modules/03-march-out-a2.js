@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/03-march-out-a2.js (v2.28)
+// plans/2027-option-a/modules/03-march-out-a2.js (v2.30)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-8 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -204,12 +204,13 @@ const SC_CC_PRESLIDE = {
 const CC_PRESLIDE_SPEED = 2.07; // 30 sub-tiles / 14.5s ≈ 2.07 sub-tiles/s
 
 const MP_OFFSETS_SC_G2 = {
-  // SC_5 climbs smoothly after clearing front column (s=40->100);
-  // SC_6, SC_7, SC_8 start rising Northwest immediately (s=0->140) with ccRampEndS=170 (no pause, zero clipping).
-  SC_5: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 9,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 80,          ccOuterRampStartS: 40, ccOuterRampEndS: 100, ...SC_GAP_MORPH },
-  SC_6: { startLeadOffset: 18, leadOffset: 54,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 17, ccTargetLeadOffset: 50,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0,  ccOuterRampEndS: 140, ...SC_GAP_MORPH },
-  SC_7: { startLeadOffset: 36, leadOffset: 108, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 25, ccTargetLeadOffset: 104, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0,  ccOuterRampEndS: 140, ...SC_GAP_MORPH },
-  SC_8: { startLeadOffset: 54, leadOffset: 162, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 33, ccTargetLeadOffset: 158, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0,  ccOuterRampEndS: 140, ...SC_GAP_MORPH },
+  // SC_5 CC speeds up 3s sooner (ccRampEndS: 80 -> 32) and climbs NW right away (0 -> 56) without clipping SC_5.
+  // SC_6, SC_7, SC_8 CCs keep ccRampEndS: SC_RAMP_END so they stay strictly ahead of their front column (no clipping),
+  // while climbing North sooner (0 -> 115).
+  SC_5: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 9,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 32,          ccOuterRampStartS: 0, ccOuterRampEndS: 56,  ...SC_GAP_MORPH },
+  SC_6: { startLeadOffset: 18, leadOffset: 54,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 17, ccTargetLeadOffset: 50,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 115, ...SC_GAP_MORPH },
+  SC_7: { startLeadOffset: 36, leadOffset: 108, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 25, ccTargetLeadOffset: 104, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 115, ...SC_GAP_MORPH },
+  SC_8: { startLeadOffset: 54, leadOffset: 162, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 33, ccTargetLeadOffset: 158, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 115, ...SC_GAP_MORPH },
 };
 
 function makeSCG1Actions(startS, endS, delay = 0) {
