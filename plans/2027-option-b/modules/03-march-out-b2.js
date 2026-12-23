@@ -1,4 +1,4 @@
-// plans/2027-option-b/modules/03-march-out-b2.js (v1.6-cue)
+// plans/2027-option-b/modules/03-march-out-b2.js (v1.7-cue)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-6 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -220,7 +220,7 @@ export default {
       label: "1. Drumroll — CCs reposition; CFP wheels while marching down to Blk 11",
       cue: "Drumroll",
       cmd: "PC: Baris, Akan Berjalan Lalu Dan Keluar, Berturut-Turut, Kawalan Kehormatan Dahulu, Bergerak Ke-Kanan, Ke-Kanan Pusing",
-      band: "4-beat roll-off + 16 beats (TBC — up to 24 beats) + Bass drum halt",
+      band: "4-beat roll-off + 16 beats + Bass drum halt",
       emcee: "Parade prepares to march past",
       duration: 8,
       actions: [
