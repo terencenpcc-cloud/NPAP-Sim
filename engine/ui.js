@@ -1,5 +1,6 @@
-// engine/ui.js
-// Wires module tabs, playback bar, speed selector, and Cell Focus sidebar.
+// engine/ui.js (v2.32)
+// Wires module tabs, playback bar, speed selector, Cell Focus sidebar,
+// and clickable 3-tier Cue Sheet (CMD / BAND / EMCEE) with (2026 ref) header.
 
 export function initUI({ plan, modules, timeline, renderer, options }) {
   const tabButtons = document.querySelectorAll("[data-module]");
@@ -16,34 +17,100 @@ export function initUI({ plan, modules, timeline, renderer, options }) {
   const sidebar = document.getElementById("sidebar");
   const btnToggleSidebar = document.getElementById("btnToggleSidebar");
 
+  // Update sidebar Cue Sheet heading to include (2026 ref)
+  if (sidebar) {
+    sidebar.querySelectorAll("h2").forEach((h) => {
+      if (h.textContent.trim() === "Cue Sheet") {
+        h.textContent = "Cue Sheet (2026 ref)";
+      }
+    });
+  }
+
   let activeModuleKey = "march-in";
   let focusedUnit = null;
+  let lastActiveStepIdx = -1;
+
+  function formatSec(s) {
+    const mm = Math.floor(s / 60);
+    const ss = Math.floor(s % 60).toString().padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
+  function renderCueBadge(type, label, value) {
+    if (!value || value === "—") return "";
+    return `
+      <div class="cue-row">
+        <span class="cue-tag ${type}">${label}</span>
+        <span>${value}</span>
+      </div>`;
+  }
 
   function renderCueSheet(unitId) {
-    if (!unitId) {
-      cueSheet.innerHTML = `<p class="muted">Select any contingent above to isolate it and view its cues across all modules.</p>`;
+    const mod = timeline.getModule();
+    const steps = (mod && mod.steps) || [];
+
+    if (steps.length === 0) {
+      cueSheet.innerHTML = `<p class="muted">No cues defined for this module yet.</p>`;
       return;
     }
 
-    const mod = timeline.getModule();
-    const relevant = (mod.steps || []).filter((s) =>
-      (s.actions || []).some((a) => a.unit === unitId)
-    );
+    // Build step entries with exact cumulative start times
+    let offset = 0;
+    const allEntries = steps.map((s, idx) => {
+      const entry = { step: s, idx, start: offset };
+      offset += s.duration || 0;
+      return entry;
+    });
 
-    if (relevant.length === 0) {
+    // If a unit is focused, filter to steps involving that unit (unless it has no actions, e.g. Ceremony)
+    const filtered = unitId
+      ? allEntries.filter((e) => (e.step.actions || []).some((a) => a.unit === unitId))
+      : allEntries;
+
+    if (filtered.length === 0) {
       cueSheet.innerHTML = `<p class="muted">No choreography steps assigned to <strong>${unitId.replace("_", " ")}</strong> in this module yet.</p>`;
       return;
     }
 
-    cueSheet.innerHTML = relevant
-      .map(
-        (s) => `
-        <div class="cue-item">
-          <div class="cue-title">${s.label}</div>
-          <div class="cue-meta">Cue: ${s.cue || "—"} · ${s.duration}s</div>
-        </div>`
-      )
+    cueSheet.innerHTML = filtered
+      .map(({ step: s, idx, start }) => {
+        const hasAudio = Array.isArray(s.audioSeq) && s.audioSeq.length > 0;
+        const badges = [
+          renderCueBadge("cmd", "CMD", s.cmd),
+          renderCueBadge("band", "BAND", s.band),
+          renderCueBadge("emcee", "EMCEE", s.emcee),
+        ]
+          .filter(Boolean)
+          .join("");
+
+        const metaHtml = badges
+          ? `<div class="cue-meta">${badges}</div>`
+          : `<div class="cue-meta"><span class="muted">${s.cue || "—"}</span></div>`;
+
+        return `
+          <div class="cue-item${idx === lastActiveStepIdx ? " active" : ""}" data-step-idx="${idx}" data-start="${start}" style="cursor:pointer;" title="Click to jump to ${formatSec(start)}">
+            <div class="cue-title">${s.label}</div>
+            <div class="muted" style="font-size:10px; margin-top:2px;">${formatSec(start)} · ${s.duration}s${hasAudio ? " · 🔊 Audio" : ""}</div>
+            ${metaHtml}
+          </div>`;
+      })
       .join("");
+
+    cueSheet.querySelectorAll(".cue-item[data-start]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const t = parseFloat(el.dataset.start);
+        if (!Number.isNaN(t)) timeline.seek(t);
+      });
+    });
+  }
+
+  function highlightActiveCue(stepIdx) {
+    if (stepIdx === lastActiveStepIdx) return;
+    lastActiveStepIdx = stepIdx;
+    cueSheet.querySelectorAll(".cue-item[data-step-idx]").forEach((el) => {
+      const isActive = Number(el.dataset.stepIdx) === stepIdx;
+      el.classList.toggle("active", isActive);
+    });
   }
 
   function buildFocusList() {
@@ -85,15 +152,10 @@ export function initUI({ plan, modules, timeline, renderer, options }) {
 
   function selectModule(key) {
     activeModuleKey = key;
+    lastActiveStepIdx = -1;
     tabButtons.forEach((b) => b.classList.toggle("active", b.dataset.module === key));
     timeline.loadModule(modules[key]);
     renderCueSheet(focusedUnit);
-  }
-
-  function formatSec(s) {
-    const mm = Math.floor(s / 60);
-    const ss = Math.floor(s % 60).toString().padStart(2, "0");
-    return `${mm}:${ss}`;
   }
 
   // Expose UI sync callback for timeline.onFrame
@@ -109,6 +171,7 @@ export function initUI({ plan, modules, timeline, renderer, options }) {
       state.stepCount > 0
         ? `Step ${state.stepIndex + 1}/${state.stepCount}: ${state.stepLabel}`
         : state.stepLabel;
+    highlightActiveCue(state.stepIndex);
   }
 
   tabButtons.forEach((btn) => {
