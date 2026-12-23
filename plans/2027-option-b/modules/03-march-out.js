@@ -1,4 +1,4 @@
-// plans/2027-option-b/modules/03-march-out.js (v1.1)
+// plans/2027-option-b/modules/03-march-out.js (v1.2)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-6 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -230,10 +230,12 @@ export default {
         { unit: "SC_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_2] },
         { unit: "SC_3", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_3] },
 
-        // SC 4-6 CCs -> cut down between SC 1-3 to R10 line
-        { unit: "SC_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 8,  sr: 2, sc: 25 }, { ...R10_CC_Y, c: 8,  sc: 25 }, SC_CC_POS.SC_4] },
-        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 9,  sr: 2, sc: 27 }, { ...R10_CC_Y, c: 9,  sc: 27 }, SC_CC_POS.SC_5] },
-        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 11, sr: 2, sc: 10 }, { ...R10_CC_Y, c: 11, sc: 10 }, SC_CC_POS.SC_6] },
+        // SC 4 CC -> drops down SC1/SC2 gap, passes behind CC 2 & 3 on R10 sr: 6, steps up to SC_CC_POS.SC_4
+        { unit: "SC_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 8,  sr: 3, sc: 22 }, { r: 10, c: 8,  sr: 6, sc: 22 }, { r: 10, c: 9, sr: 6, sc: 20 }, SC_CC_POS.SC_4] },
+        // SC 5 CC -> 23 grids East (x: 255 -> 278), South down SC2/SC3 gap to R10 sr: 3, West to SC_CC_POS.SC_5
+        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 10, sr: 3, sc: 8  }, { ...R10_CC_Y, c: 10, sc: 8  }, SC_CC_POS.SC_5] },
+        // SC 6 CC -> 23 grids East (x: 301 -> 324), South past SC3 to R10 sr: 3, West to SC_CC_POS.SC_6
+        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 11, sr: 3, sc: 24 }, { ...R10_CC_Y, c: 11, sc: 24 }, SC_CC_POS.SC_6] },
 
         // CFP + P2IC wheel 90° CW simultaneously while moving to pivot spot (PC holds until Step 2)
         { unit: "CFP",  type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 3.2 },

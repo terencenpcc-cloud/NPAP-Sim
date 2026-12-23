@@ -1,4 +1,4 @@
-// plans/2027-option-b/modules/03-march-out-b2.js (v1.1)
+// plans/2027-option-b/modules/03-march-out-b2.js (v1.2)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-6 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -178,22 +178,23 @@ const MP_OFFSETS_SC_G1 = {
   SC_3: { startLeadOffset: 44, leadOffset: 120, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 27, ccTargetLeadOffset: 116, ccStartOuterOffset: -4, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0,  ccOuterRampEndS: 130,         ...SC_GAP_MORPH },
 };
 
-// SC 4-6 move off 5s sooner (Step 6 delay: 7.8 -> 2.8).
-// Total pre-slide time = 6.7s (Step 5) + 2.8s (Step 6) = 9.5s -> 30 sub-tiles / 9.5s ≈ 3.16 sub-tiles/s
+// SC 4-6 slowed by 2s (Step 6 delay: 2.8 -> 4.8).
+// Total pre-slide time = 6.7s (Step 5) + 4.8s (Step 6) = 11.5s -> 30 sub-tiles / 11.5s ≈ 2.61 sub-tiles/s
 const SC_CC_MID = {
-  SC_4: { ...R10_CC_Y, c: 8, sc: 29 }, // x = 239 (260 - 21)
-  SC_5: { ...R10_CC_Y, c: 9, sc: 9  }, // x = 249 (270 - 21)
-  SC_6: { ...R10_CC_Y, c: 9, sc: 19 }, // x = 259 (280 - 21)
+  SC_4: { ...R10_CC_Y, c: 9, sc: 2  }, // x = 242 (260 - 18)
+  SC_5: { ...R10_CC_Y, c: 9, sc: 12 }, // x = 252 (270 - 18)
+  SC_6: { ...R10_CC_Y, c: 9, sc: 22 }, // x = 262 (280 - 18)
 };
 const SC_CC_PRESLIDE = {
   SC_4: { ...R10_CC_Y, c: 8, sc: 20 }, // x = 230 (ccStartLeadOffset = 7)
   SC_5: { ...R10_CC_Y, c: 9, sc: 0  }, // x = 240 (ccStartLeadOffset = 17)
   SC_6: { ...R10_CC_Y, c: 9, sc: 10 }, // x = 250 (ccStartLeadOffset = 27)
 };
-const CC_PRESLIDE_SPEED = 3.16;
+const CC_PRESLIDE_SPEED = 2.61;
 
 const MP_OFFSETS_SC_G2 = {
-  SC_4: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 7,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 32,          ccOuterRampStartS: 0, ccOuterRampEndS: 56,  ...SC_GAP_MORPH },
+  // CC 4 slowed to match CC 5 & 6 (ccRampEndS: SC_RAMP_END, ccOuterRampEndS: 120)
+  SC_4: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 7,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 120, ...SC_GAP_MORPH },
   SC_5: { startLeadOffset: 22, leadOffset: 60,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 17, ccTargetLeadOffset: 56,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 120, ...SC_GAP_MORPH },
   SC_6: { startLeadOffset: 44, leadOffset: 120, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 27, ccTargetLeadOffset: 116, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 130, ...SC_GAP_MORPH },
 };
@@ -237,10 +238,12 @@ export default {
         { unit: "SC_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_2] },
         { unit: "SC_3", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_3] },
 
-        // SC 4-6 CCs -> cut down between SC 1-3 to R10 line
-        { unit: "SC_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 8,  sr: 2, sc: 25 }, { ...R10_CC_Y, c: 8,  sc: 25 }, SC_CC_POS.SC_4] },
-        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 9,  sr: 2, sc: 27 }, { ...R10_CC_Y, c: 9,  sc: 27 }, SC_CC_POS.SC_5] },
-        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 11, sr: 2, sc: 10 }, { ...R10_CC_Y, c: 11, sc: 10 }, SC_CC_POS.SC_6] },
+        // SC 4 CC -> drops down SC1/SC2 gap, passes behind CC 2 & 3 on R10 sr: 6, steps up to SC_CC_POS.SC_4
+        { unit: "SC_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 8,  sr: 3, sc: 22 }, { r: 10, c: 8,  sr: 6, sc: 22 }, { r: 10, c: 9, sr: 6, sc: 20 }, SC_CC_POS.SC_4] },
+        // SC 5 CC -> 23 grids East (x: 255 -> 278), South down SC2/SC3 gap to R10 sr: 3, West to SC_CC_POS.SC_5
+        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 10, sr: 3, sc: 8  }, { ...R10_CC_Y, c: 10, sc: 8  }, SC_CC_POS.SC_5] },
+        // SC 6 CC -> 23 grids East (x: 301 -> 324), South past SC3 to R10 sr: 3, West to SC_CC_POS.SC_6
+        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 11, sr: 3, sc: 24 }, { ...R10_CC_Y, c: 11, sc: 24 }, SC_CC_POS.SC_6] },
 
         // CFP + P2IC wheel 90° CW simultaneously while moving to pivot spot (PC holds until Step 2)
         { unit: "CFP",  type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 3.2 },
@@ -311,16 +314,16 @@ export default {
         { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: CC_PRESLIDE_SPEED, path: [SC_CC_MID.SC_5, SC_CC_PRESLIDE.SC_5] },
         { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: CC_PRESLIDE_SPEED, path: [SC_CC_MID.SC_6, SC_CC_PRESLIDE.SC_6] },
         // SC 4-6 step off at 7.8s and hand off seamlessly from SC_CC_PRESLIDE -> leading middle row before C4
-        ...makeSCG2Actions(0, 243, 2.8),
+        ...makeSCG2Actions(0, 211, 4.8),
       ],
     },
     {
       label: "7. SC March Out (Option B-2) — SC 1-6 finish R12 pass and wheel South at C13 into FUP 2",
       cue: "SC Option B-2 — To FUP 2",
-      duration: 37,
+      duration: 39,
       actions: [
         ...makeSCG1Actions(395, 820),
-        ...makeSCG2Actions(243, 820),
+        ...makeSCG2Actions(211, 820),
       ],
     },
   ],
