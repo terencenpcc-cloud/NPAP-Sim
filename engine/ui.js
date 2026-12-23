@@ -1,4 +1,4 @@
-// engine/ui.js (v2.32)
+// engine/ui.js (v2.33)
 // Wires module tabs, playback bar, speed selector, Cell Focus sidebar,
 // and clickable 3-tier Cue Sheet (CMD / BAND / EMCEE) with (2026 ref) header.
 
@@ -74,7 +74,6 @@ export function initUI({ plan, modules, timeline, renderer, options }) {
 
     cueSheet.innerHTML = filtered
       .map(({ step: s, idx, start }) => {
-        const hasAudio = Array.isArray(s.audioSeq) && s.audioSeq.length > 0;
         const badges = [
           renderCueBadge("cmd", "CMD", s.cmd),
           renderCueBadge("band", "BAND", s.band),
@@ -90,7 +89,7 @@ export function initUI({ plan, modules, timeline, renderer, options }) {
         return `
           <div class="cue-item${idx === lastActiveStepIdx ? " active" : ""}" data-step-idx="${idx}" data-start="${start}" style="cursor:pointer;" title="Click to jump to ${formatSec(start)}">
             <div class="cue-title">${s.label}</div>
-            <div class="muted" style="font-size:10px; margin-top:2px;">${formatSec(start)} · ${s.duration}s${hasAudio ? " · 🔊 Audio" : ""}</div>
+            <div class="muted" style="font-size:10px; margin-top:2px;">${formatSec(start)} · ${s.duration}s</div>
             ${metaHtml}
           </div>`;
       })
