@@ -1,4 +1,4 @@
-// plans/2027-option-b/modules/03-march-out-b2.js (v1.5-cue)
+// plans/2027-option-b/modules/03-march-out-b2.js (v1.6-cue)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-6 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -218,40 +218,35 @@ export default {
   steps: [
     {
       label: "1. Drumroll — CCs reposition; CFP wheels while marching down to Blk 11",
-      cue: "Drumroll (Audio Test)",
+      cue: "Drumroll",
       cmd: "PC: Baris, Akan Berjalan Lalu Dan Keluar, Berturut-Turut, Kawalan Kehormatan Dahulu, Bergerak Ke-Kanan, Ke-Kanan Pusing",
-      band: "4-beat roll-off (4.1s) → Drum Solo 16 beats TBC (16.1s) → Bass drum halt (4.0s)",
+      band: "4-beat roll-off + 16 beats (TBC — up to 24 beats) + Bass drum halt",
       emcee: "Parade prepares to march past",
-      duration: 24.1,
-      audioSeq: [
-        { file: "4-beat-roll-off.wav", start: 0.00 },
-        { file: "Drum Solo.mp3",       start: 4.05 },
-        { file: "bass-drum-halt.wav",  start: 20.11 },
-      ],
+      duration: 8,
       actions: [
         // SFP CCs: march left in own row to 3 grids past leftmost cadet, then North to middle row
-        { unit: "SFP_1", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
-        { unit: "SFP_2", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
-        { unit: "SFP_3", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
-        { unit: "SFP_4", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_1", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_2", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_3", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
+        { unit: "SFP_4", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow", "ccLeftMid"] },
 
         // GOH CCs: march left/right in own row to 3 grids past outer column, then North to middle row
-        { unit: "GOH_1", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
-        { unit: "GOH_1", type: "multiMarch", ccIndex: 1, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccRightRow", "ccRightMid"] },
-        { unit: "GOH_2", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
-        { unit: "GOH_2", type: "multiMarch", ccIndex: 1, speed: CC_SPEED_SLOW * 0.40, delay: 4.05, path: ["ccStart", "ccRightRow", "ccRightMid"] },
+        { unit: "GOH_1", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
+        { unit: "GOH_1", type: "multiMarch", ccIndex: 1, speed: CC_SPEED_SLOW, path: ["ccStart", "ccRightRow", "ccRightMid"] },
+        { unit: "GOH_2", type: "multiMarch", ccIndex: 0, speed: CC_SPEED_SLOW, path: ["ccStart", "ccLeftRow",  "ccLeftMid"] },
+        { unit: "GOH_2", type: "multiMarch", ccIndex: 1, speed: CC_SPEED_SLOW, path: ["ccStart", "ccRightRow", "ccRightMid"] },
 
         // SC 1-3 CCs -> straight to R10 line below SC 1-3
-        { unit: "SC_1", type: "multiMarch", ccIndex: 0, speed: SPEED * 0.40, delay: 4.05, path: ["ccStart", SC_CC_POS.SC_1] },
-        { unit: "SC_2", type: "multiMarch", ccIndex: 0, speed: SPEED * 0.40, delay: 4.05, path: ["ccStart", SC_CC_POS.SC_2] },
-        { unit: "SC_3", type: "multiMarch", ccIndex: 0, speed: SPEED * 0.40, delay: 4.05, path: ["ccStart", SC_CC_POS.SC_3] },
+        { unit: "SC_1", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_1] },
+        { unit: "SC_2", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_2] },
+        { unit: "SC_3", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", SC_CC_POS.SC_3] },
 
         // SC 4 CC -> drops down SC1/SC2 gap, passes behind CC 2 & 3 on R10 sr: 6, steps up to SC_CC_POS.SC_4
-        { unit: "SC_4", type: "multiMarch", ccIndex: 0, speed: SPEED * 0.40, delay: 4.05, path: ["ccStart", { r: 9, c: 8,  sr: 3, sc: 22 }, { r: 10, c: 8,  sr: 6, sc: 22 }, { r: 10, c: 9, sr: 6, sc: 20 }, SC_CC_POS.SC_4] },
+        { unit: "SC_4", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 8,  sr: 3, sc: 22 }, { r: 10, c: 8,  sr: 6, sc: 22 }, { r: 10, c: 9, sr: 6, sc: 20 }, SC_CC_POS.SC_4] },
         // SC 5 CC -> 23 grids East (x: 255 -> 278), South down SC2/SC3 gap to R10 sr: 3, West to SC_CC_POS.SC_5
-        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: SPEED * 0.40, delay: 4.05, path: ["ccStart", { r: 9, c: 10, sr: 3, sc: 8  }, { ...R10_CC_Y, c: 10, sc: 8  }, SC_CC_POS.SC_5] },
+        { unit: "SC_5", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 10, sr: 3, sc: 8  }, { ...R10_CC_Y, c: 10, sc: 8  }, SC_CC_POS.SC_5] },
         // SC 6 CC -> 23 grids East (x: 301 -> 324), South past SC3 to R10 sr: 3, West to SC_CC_POS.SC_6
-        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: SPEED * 0.40, delay: 4.05, path: ["ccStart", { r: 9, c: 11, sr: 3, sc: 24 }, { ...R10_CC_Y, c: 11, sc: 24 }, SC_CC_POS.SC_6] },
+        { unit: "SC_6", type: "multiMarch", ccIndex: 0, speed: SPEED, path: ["ccStart", { r: 9, c: 11, sr: 3, sc: 24 }, { ...R10_CC_Y, c: 11, sc: 24 }, SC_CC_POS.SC_6] },
 
         // CFP + P2IC wheel 90° CW simultaneously while moving to pivot spot (PC holds until Step 2)
         { unit: "CFP",  type: "cfpExitWheel", from: "CFP", to: CFP_WHEEL_SPOT, delay: 0, duration: 3.2 },
@@ -261,6 +256,9 @@ export default {
     {
       label: "2. Double Beat — CFP + P2IC, PC, and SCs form up in R9/R10 C8-C10",
       cue: "Double Beat",
+      cmd: "CFP + P2IC & PC move to final line; SC forms block",
+      band: "Continue drum beat",
+      emcee: "—",
       duration: 10,
       actions: [
         // SC 1-6 move together at uniform speed while morphing spacing (gapX: 2, gapY: 4)
@@ -282,12 +280,18 @@ export default {
     {
       label: "3. March Past — West to R10 C4, Left Wheel South along C4, Left Wheel East onto R12",
       cue: "Slow/Quick March",
+      cmd: "PC: Kawalan Kehormatan, Dari Kiri Cepat Jalan",
+      band: "4-beat roll-off + GOH March-off song (step off on command)",
+      emcee: "March Past contingent introductions",
       duration: 12,
       actions: makeMarchPastActions(0, 190),
     },
     {
       label: "4. Saluting Base Pass — GOH East past Dais; SFP steps off as GOH 2 clears C5",
       cue: "Eyes Right / SFP Step Off",
+      cmd: "SFP steps off as GOH 2 clears C5",
+      band: "Bass drum halt + 4-beat roll-off + song (TBC)",
+      emcee: "SFP contingent introductions",
       duration: 12,
       actions: [
         ...makeMarchPastActions(190, 380),

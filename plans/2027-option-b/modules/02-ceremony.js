@@ -1,4 +1,4 @@
-// plans/2027-option-a/modules/02-ceremony.js (v2.32-cue)
+// plans/2027-option-a/modules/02-ceremony.js (v2.33-cue)
 // Clickable 2026 command list placeholder while ceremony animations are paused.
 
 const CEREMONY_COMMANDS = [
