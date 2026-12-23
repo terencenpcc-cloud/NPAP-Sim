@@ -146,3 +146,19 @@ select {
   text-transform: uppercase;
 }
 #stepBanner { color: #cbd5e1; font-weight: 500; }
+
+/* --- Cue Sheet 3-tier badges (v2.32) --- */
+.cue-meta { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.cue-row { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; line-height: 1.3; }
+.cue-tag {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: #fff;
+}
+.cue-tag.cmd   { background: #2563eb; }
+.cue-tag.band  { background: #7e22ce; }
+.cue-tag.emcee { background: #d97706; }
