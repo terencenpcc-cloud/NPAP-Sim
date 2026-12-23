@@ -96,7 +96,7 @@
     document.getElementById("tabMarchOut2").textContent = isB ? "03 March Out (B-2)" : "03 March Out (A-2)";
 
     const plan = isB
-      ? await import("./plans/2027-option-b/contingents.js?v=1.0")
+      ? await import("./plans/2027-option-b/contingents.js?v=1.1")
       : await import("./plans/2027-option-a/contingents.js?v=2.19");
 
     const [marchIn, ceremony, marchOut1, marchOut2] = await Promise.all(
@@ -105,7 +105,7 @@
             import("./plans/2027-option-b/modules/01-march-in.js?v=1.0"),
             import("./plans/2027-option-a/modules/02-ceremony.js?v=2.20"),
             import("./plans/2027-option-b/modules/03-march-out.js?v=1.0"),
-            import("./plans/2027-option-b/modules/03-march-out-b2.js?v=1.0"),
+            import("./plans/2027-option-b/modules/03-march-out-b2.js?v=1.1"),
           ]
         : [
             import("./plans/2027-option-a/modules/01-march-in.js?v=2.19"),
