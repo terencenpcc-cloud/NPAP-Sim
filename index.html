@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NPAP Parade Simulator — Unity Square</title>
-  <link rel="stylesheet" href="./style.css?v=6" />
+  <link rel="stylesheet" href="./style.css?v=7" />
 </head>
 <body>
   <header>
@@ -29,7 +29,6 @@
       <label><input type="checkbox" id="chkSub" checked /> Sub-tiles</label>
       <label><input type="checkbox" id="chkLabels" checked /> R/C</label>
       <label><input type="checkbox" id="chkWaypoints" checked /> Waypoints</label>
-      <button id="btnMute" class="secondary" title="Toggle Audio">🔊 Audio On</button>
       <button id="btnReset">Fit View</button>
     </div>
   </header>
@@ -79,8 +78,7 @@
   <script type="module">
     import { createSquareRenderer } from "./engine/renderer.js?v=2.20";
     import { createTimeline } from "./engine/timeline.js?v=2.29";
-    import { initUI } from "./engine/ui.js?v=2.32";
-    import { createAudioEngine } from "./engine/audio.js?v=1.0";
+    import { initUI } from "./engine/ui.js?v=2.33";
 
     const params = new URLSearchParams(window.location.search);
     const activePlan = params.get("plan") === "b" ? "b" : "a";
@@ -104,16 +102,16 @@
     const [marchIn, ceremony, marchOut1, marchOut2] = await Promise.all(
       isB
         ? [
-            import("./plans/2027-option-b/modules/01-march-in.js?v=1.1"),
-            import("./plans/2027-option-a/modules/02-ceremony.js?v=2.32"),
-            import("./plans/2027-option-b/modules/03-march-out.js?v=1.5"),
-            import("./plans/2027-option-b/modules/03-march-out-b2.js?v=1.5"),
+            import("./plans/2027-option-b/modules/01-march-in-b.js?v=1.2"),
+            import("./plans/2027-option-a/modules/02-ceremony.js?v=2.33"),
+            import("./plans/2027-option-b/modules/03-march-out-b1.js?v=1.6"),
+            import("./plans/2027-option-b/modules/03-march-out-b2.js?v=1.6"),
           ]
         : [
-            import("./plans/2027-option-a/modules/01-march-in.js?v=2.19"),
-            import("./plans/2027-option-a/modules/02-ceremony.js?v=2.32"),
-            import("./plans/2027-option-a/modules/03-march-out.js?v=2.18"),
-            import("./plans/2027-option-a/modules/03-march-out-a2.js?v=2.32"),
+            import("./plans/2027-option-a/modules/01-march-in-a.js?v=2.33"),
+            import("./plans/2027-option-a/modules/02-ceremony.js?v=2.33"),
+            import("./plans/2027-option-a/modules/03-march-out-a1.js?v=2.33"),
+            import("./plans/2027-option-a/modules/03-march-out-a2.js?v=2.33"),
           ]
     );
 
@@ -136,30 +134,13 @@
     const canvas = document.getElementById("squareCanvas");
     const renderer = createSquareRenderer(canvas, options, plan);
 
-    const audio = createAudioEngine();
-    let activeModId = "march-in";
     let ui = null;
     const timeline = createTimeline({
       plan,
       onFrame: (state) => {
         renderer.setFrameState(state);
         if (ui) ui.syncPlaybackUI(state);
-        audio.sync(state, activeModId, modules[activeModId]);
       },
-    });
-
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeModId = btn.dataset.module;
-        audio.stopAll();
-      });
-    });
-
-    const btnMute = document.getElementById("btnMute");
-    btnMute.addEventListener("click", () => {
-      const next = !audio.isMuted();
-      audio.setMuted(next);
-      btnMute.textContent = next ? "🔇 Muted" : "🔊 Audio On";
     });
 
     ui = initUI({ plan, modules, timeline, renderer, options });
