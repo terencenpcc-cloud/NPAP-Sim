@@ -1,4 +1,4 @@
-// plans/2027-option-b/modules/03-march-out-b2.js (v1.3)
+// plans/2027-option-b/modules/03-march-out-b2.js (v1.4)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-6 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -193,8 +193,8 @@ const SC_CC_PRESLIDE = {
 const CC_PRESLIDE_SPEED = 2.22;
 
 const MP_OFFSETS_SC_G2 = {
-  // CC 4 slowed to match CC 5 & 6 (ccRampEndS: SC_RAMP_END, ccOuterRampEndS: 120)
-  SC_4: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 7,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 120, ...SC_GAP_MORPH },
+  // CC 4 sped up (ccRampEndS: 45, ccOuterRampEndS: 75) so it clears SC_4's front column before rising
+  SC_4: { startLeadOffset: 0,  leadOffset: 0,   rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 7,  ccTargetLeadOffset: -4,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: 45,          ccOuterRampStartS: 0, ccOuterRampEndS: 75,  ...SC_GAP_MORPH },
   SC_5: { startLeadOffset: 22, leadOffset: 60,  rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 17, ccTargetLeadOffset: 56,  ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 120, ...SC_GAP_MORPH },
   SC_6: { startLeadOffset: 44, leadOffset: 120, rampStartS: 0, rampEndS: SC_RAMP_END, ccStartLeadOffset: 27, ccTargetLeadOffset: 116, ccStartOuterOffset: -16, ccOuterOffset: 3, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, ccOuterRampStartS: 0, ccOuterRampEndS: 130, ...SC_GAP_MORPH },
 };
