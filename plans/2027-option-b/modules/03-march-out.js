@@ -1,4 +1,4 @@
-// plans/2027-option-b/modules/03-march-out.js (v1.0)
+// plans/2027-option-b/modules/03-march-out.js (v1.1)
 // Part 1: March Past CC repositioning (Step 1) + CFP/PC/SC movement into March Past layout (Step 2).
 // SC 1-6 move at uniform SPEED into R9 C8-C10 with target spacing:
 //   - 1 empty grid apart horizontally (targetGapX = 2)
@@ -20,22 +20,25 @@ const R10_CC_Y = { r: 10, sr: 3 }; // 3 grids below horizontal dark-grey bar (up
 // Bottom row (SC 1-3): bottom cadet sits 1 grid above R9/R10 dark-grey bar (r: 9, sr: 29) -> center sr: 25
 // Top row    (SC 4-6): sits 3 empty grids above bottom row's top cadet (sr: 21 - 4 = 17) -> center sr: 13
 const SC_TARGET = {
-  SC_1: { r: 9, c: 8,  sr: 25, sc: 27 },
+  // 11 cols at gapX: 2 -> 20 sub-tiles wide, 1 empty grid gap -> 22 sub-tile center step
+  SC_1: { r: 9, c: 8,  sr: 25, sc: 23 },
   SC_2: { r: 9, c: 9,  sr: 25, sc: 15 },
-  SC_3: { r: 9, c: 10, sr: 25, sc: 3  },
-  SC_4: { r: 9, c: 8,  sr: 13, sc: 27 },
+  SC_3: { r: 9, c: 10, sr: 25, sc: 7  },
+  SC_4: { r: 9, c: 8,  sr: 13, sc: 23 },
   SC_5: { r: 9, c: 9,  sr: 13, sc: 15 },
-  SC_6: { r: 9, c: 10, sr: 13, sc: 3  },
+  SC_6: { r: 9, c: 10, sr: 13, sc: 7  },
 };
 
 // SC CC target X positions along R10 sr: 2 (evenly spaced across the 4 contingents, 1-8 left to right)
+// 9 empty grids between CCs (10 sub-tile step), centered on C9 (x = 255)
+// SC_2 aligned to vertical bar between C8 & C9 (x = 240); SC_5 aligned to bar between C9 & C10 (x = 270)
 const SC_CC_POS = {
-  SC_1: { ...R10_CC_Y, c: 8,  sc: 25 }, // x = 235
-  SC_2: { ...R10_CC_Y, c: 9,  sc: 3  }, // x = 243
-  SC_3: { ...R10_CC_Y, c: 9,  sc: 11 }, // x = 251
-  SC_4: { ...R10_CC_Y, c: 9,  sc: 19 }, // x = 259
-  SC_5: { ...R10_CC_Y, c: 9,  sc: 27 }, // x = 267
-  SC_6: { ...R10_CC_Y, c: 10, sc: 5  }, // x = 275
+  SC_1: { ...R10_CC_Y, c: 8,  sc: 20 }, // x = 230
+  SC_2: { ...R10_CC_Y, c: 9,  sc: 0  }, // x = 240
+  SC_3: { ...R10_CC_Y, c: 9,  sc: 10 }, // x = 250
+  SC_4: { ...R10_CC_Y, c: 9,  sc: 20 }, // x = 260
+  SC_5: { ...R10_CC_Y, c: 10, sc: 0  }, // x = 270
+  SC_6: { ...R10_CC_Y, c: 10, sc: 10 }, // x = 280
 };
 
 // CFP math (4x2, gapX=3, gapY=3): halfW = 4.5, halfH = 1.5
@@ -50,7 +53,17 @@ const PC_FINAL_LEFT  = { r: 10, c: 6, sr: 25.5, sc: 27 };
 
 // Blue umbrella cadets [row, col] (0-indexed: row 0=top..2=bottom, col 0=left..8=right)
 // They appear blue from the start of March Out and move with their contingents to form "NPCC".
-const SC_BLUE_UMBRELLAS = {};
+const SC_BLUE_UMBRELLAS = {
+  // Top row (SC 4–6)
+  SC_4: [[0, 1], [0, 7], [0, 10], [1, 1], [1, 2], [1, 7], [1, 10], [2, 1], [2, 3], [2, 7], [2, 10]],
+  SC_5: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 8], [0, 9], [0, 10], [1, 4], [1, 7], [2, 0], [2, 1], [2, 2], [2, 3], [2, 7]],
+  SC_6: [[0, 0], [0, 5], [0, 6], [0, 7], [0, 8], [1, 1], [1, 4], [1, 9], [2, 4]],
+
+  // Bottom row (SC 1–3)
+  SC_1: [[0, 1], [0, 4], [0, 7], [0, 10], [1, 1], [1, 5], [1, 7], [1, 10], [2, 1], [2, 6], [2, 7], [2, 10]],
+  SC_2: [[0, 7], [1, 7], [2, 8], [2, 9], [2, 10]],
+  SC_3: [[0, 4], [1, 1], [1, 4], [1, 9], [2, 0], [2, 5], [2, 6], [2, 7], [2, 8]],
+};
 
 // Shared March-Past Track (PC, CFP + P2IC, GOH 1, GOH 2)
 // Corners:
@@ -142,7 +155,7 @@ function makeSFPMarchPastActions(startS, endS) {
 //     - SC_4 CC starts 31 sub-tiles ahead of 5th guy -> slows slowest
 //   Once aligned at rampEndS (100), each CC locks to the 5th guy at exact SPEED.
 const MP_CORNERS_SC_BTM = [
-  { r: 9,  c: 8, sr: 29, sc: 19 }, // SC_1 lead column start (x = 220)
+  { r: 9,  c: 8, sr: 29, sc: 13 }, // SC_1 lead column start (x = 220)
   { r: 9,  c: 4, sr: 29, sc: 29 }, // 1st Left Wheel at C4 (flush to dark-grey bar, same as GOH/SFP)
   { r: 13, c: 4, sr: 29, sc: 29 }, // straight South into FUP 1
 ];
@@ -155,7 +168,7 @@ const MP_CORNERS_SC_BTM = [
 //     - SC_7 CC starts 11 sub-tiles behind 5th guy -> speeds up slightly
 //     - SC_8 CC starts 1 sub-tile behind   5th guy -> speeds up barely
 const MP_CORNERS_SC_TOP = [
-  { r: 9,  c: 8, sr: 17, sc: 19 }, // SC_5 lead column start (x = 220, top row bottom rank sr: 17)
+  { r: 9,  c: 8, sr: 17, sc: 13 }, // SC_5 lead column start (x = 220, top row bottom rank sr: 17)
   { r: 9,  c: 4, sr: 17, sc: 29 }, // 1st Left Wheel at C4
   { r: 13, c: 4, sr: 29, sc: 29 }, // straight South into FUP 1
 ];
@@ -163,15 +176,19 @@ const MP_CORNERS_SC_TOP = [
 const SC_RAMP_END = 90; // finishes aligning & rising North BEFORE reaching the C4 pivot (~101)
 
 const MP_OFFSETS_SC_G1 = {
-  SC_1: { leadOffset: 0,  ccStartLeadOffset: -6, ccTargetLeadOffset: 8,  ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_2: { leadOffset: 18, ccStartLeadOffset: -14, ccTargetLeadOffset: 26, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_3: { leadOffset: 36, ccStartLeadOffset: -22, ccTargetLeadOffset: 44, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  // 11 cols at gapX: 2 -> width 20, step 22, middle col = +10 behind front col.
+  // ccStartLeadOffset = cc_x - 223 => SC_1: +7, SC_2: +17, SC_3: +27 (no teleport/swap!)
+  SC_1: { leadOffset: 0,  ccStartLeadOffset: 7,  ccTargetLeadOffset: 10, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_2: { leadOffset: 22, ccStartLeadOffset: 17, ccTargetLeadOffset: 32, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_3: { leadOffset: 44, ccStartLeadOffset: 27, ccTargetLeadOffset: 54, ccOuterOffset: -4, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
 };
 
 const MP_OFFSETS_SC_G2 = {
-  SC_4: { leadOffset: 0,  ccStartLeadOffset: -30, ccTargetLeadOffset: 8,  ccOuterOffset: -16, ccOuterRampStartS: 0, ccOuterRampEndS: SC_RAMP_END, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_5: { leadOffset: 18, ccStartLeadOffset: -38, ccTargetLeadOffset: 26, ccOuterOffset: -16, ccOuterRampStartS: 0, ccOuterRampEndS: SC_RAMP_END, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
-  SC_6: { leadOffset: 36, ccStartLeadOffset: -46, ccTargetLeadOffset: 44, ccOuterOffset: -16, ccOuterRampStartS: 0, ccOuterRampEndS: SC_RAMP_END, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  // ccStartLeadOffset = cc_x - 223 => SC_4: +37, SC_5: +47, SC_6: +57 (no teleport/swap!)
+  // ccStartOuterOffset: -16 -> ccOuterOffset: -4 so SC 4-6 CCs stay 3 empty grids away after wheeling
+  SC_4: { leadOffset: 0,  ccStartLeadOffset: 37, ccTargetLeadOffset: 10, ccStartOuterOffset: -16, ccOuterOffset: -4, ccOuterRampStartS: 0, ccOuterRampEndS: SC_RAMP_END, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_5: { leadOffset: 22, ccStartLeadOffset: 47, ccTargetLeadOffset: 32, ccStartOuterOffset: -16, ccOuterOffset: -4, ccOuterRampStartS: 0, ccOuterRampEndS: SC_RAMP_END, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
+  SC_6: { leadOffset: 44, ccStartLeadOffset: 57, ccTargetLeadOffset: 54, ccStartOuterOffset: -16, ccOuterOffset: -4, ccOuterRampStartS: 0, ccOuterRampEndS: SC_RAMP_END, ccRampStartS: 0, ccRampEndS: SC_RAMP_END, rankGap: 2, fileGap: 4 },
 };
 
 function makeSCG1Actions(startS, endS, delay = 0) {
